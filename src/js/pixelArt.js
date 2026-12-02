@@ -1,13 +1,7 @@
 /**
- * High-Detail 96x72 Outlined Arknights Chibi Pixel-Art Renderer.
- * Upgrades character portraits with:
- *  - Clean 1px dark-ink outline around every character silhouette
- *  - 3-tone shading (shadow / base / specular highlight) on hair, face, coat, and weapons
- *  - Expressive anime-chibi eyes (lash + colored iris + lower glow + white catchlight) & blush
- *  - Diverse hairstyles (long flowing, twin-tails, bob, spiky, hooded) & Arknights outfits
- *  - Authentic race features (tall Cautus ears, Sarkaz horns, Wendigo antlers, Sankta halo+wings,
- *    Lung/Draco horns+tail, Feline/Lupo/Vulpo ears+fluffy tail, Ursus ears, Kuranta ears)
- *  - Detailed 96x72 layered Terra region pixel-art backgrounds with atmospheric lighting
+ * 96x72 pixel portraits: a region background plus an original chibi figure.
+ * The figure is painted on a transparent layer and auto-outlined; its look (hair, outfit, ears,
+ * horns, tail, weapon) is derived from the card's race, profession and rarity.
  */
 
 import { createSeededPRNG, pick } from './prng.js';
@@ -27,39 +21,6 @@ function shadeHex(hex, amt) {
   const b = Math.max(0, Math.min(255, (n & 255) + amt));
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
-
-// Curated faithful visual profiles for iconic Arknights Operators & Story NPCs
-const CANON_SPRITES = {
-  '阿米娅': { hair: '#523b2c', coat: '#1e4254', inner: '#f1f5f9', trim: '#22d3ee', skin: '#fde5d4', eyes: '#38bdf8', race: '卡特斯', hairStyle: 'long', weapon: 'arts', scarf: '#1e293b', rings: true },
-  '凯尔希': { hair: '#cce0cc', coat: '#e2e8f0', inner: '#1e293b', trim: '#10b981', skin: '#f9e8dc', eyes: '#10b981', race: '菲林', hairStyle: 'bob', weapon: 'mon3tr' },
-  '银灰': { hair: '#d8e0ea', coat: '#263142', inner: '#0f172a', trim: '#94a3b8', skin: '#f5dfcf', eyes: '#64748b', race: '菲林', hairStyle: 'short', weapon: 'blade', cape: '#475569', furCollar: '#e2e8f0' },
-  '维什戴尔': { hair: '#e5e7eb', coat: '#2b121c', inner: '#18181b', trim: '#ef4444', skin: '#fce6d8', eyes: '#f43f5e', race: '萨卡兹', hairStyle: 'long', weapon: 'cannon', scarf: '#991b1b' },
-  '逻各斯': { hair: '#e2e8f0', coat: '#1f1c33', inner: '#0f172a', trim: '#60a5fa', skin: '#f7e6db', eyes: '#38bdf8', race: '萨卡兹', hairStyle: 'long', weapon: 'staff', cape: '#171526' },
-  '史尔特尔': { hair: '#dc2626', coat: '#1e1b24', inner: '#111827', trim: '#f97316', skin: '#fce5d4', eyes: '#c084fc', race: '萨卡兹', hairStyle: 'long', weapon: 'flameblade' },
-  '能天使': { hair: '#ef4444', coat: '#272f3d', inner: '#f8fafc', trim: '#f59e0b', skin: '#fde4d2', eyes: '#f59e0b', race: '萨科塔', hairStyle: 'short', weapon: 'gun' },
-  '德克萨斯': { hair: '#1e293b', coat: '#242b38', inner: '#0f172a', trim: '#f97316', skin: '#f8e0cf', eyes: '#f59e0b', race: '鲁珀', hairStyle: 'long', weapon: 'flameblade', scarf: '#dc2626' },
-  '缄默德克萨斯': { hair: '#1e293b', coat: '#141824', inner: '#7f1d1d', trim: '#ef4444', skin: '#f8e0cf', eyes: '#f59e0b', race: '鲁珀', hairStyle: 'long', weapon: 'blade', cape: '#7f1d1d' },
-  '拉普兰德': { hair: '#e5e9f0', coat: '#1e2430', inner: '#0f172a', trim: '#94a3b8', skin: '#f7e4d7', eyes: '#64748b', race: '鲁珀', hairStyle: 'long', weapon: 'blade', cape: '#334155' },
-  '玛恩纳': { hair: '#d4a359', coat: '#334155', inner: '#1e293b', trim: '#fbbf24', skin: '#f2dac8', eyes: '#eab308', race: '库兰塔', hairStyle: 'short', weapon: 'flameblade' },
-  '耀骑士临光': { hair: '#fde047', coat: '#f1f5f9', inner: '#1e293b', trim: '#f59e0b', skin: '#fde5d4', eyes: '#38bdf8', race: '库兰塔', hairStyle: 'long', weapon: 'spear', cape: '#f59e0b' },
-  '陈': { hair: '#1d3b8c', coat: '#1f2937', inner: '#f8fafc', trim: '#ef4444', skin: '#f8e1ce', eyes: '#60a5fa', race: '龙', hairStyle: 'twintail', weapon: 'flameblade' },
-  '令': { hair: '#bae6fd', coat: '#1b3b5c', inner: '#f0f9ff', trim: '#38bdf8', skin: '#fae8dc', eyes: '#22d3ee', race: '龙', hairStyle: 'long', weapon: 'staff', cape: '#0c4a6e' },
-  '重岳': { hair: '#991b1b', coat: '#27272a', inner: '#f59e0b', trim: '#fbbf24', skin: '#eecfb8', eyes: '#f59e0b', race: '龙', hairStyle: 'short', weapon: 'blade' },
-  '黍': { hair: '#a7f3d0', coat: '#166534', inner: '#fefce8', trim: '#fde047', skin: '#fae8dc', eyes: '#10b981', race: '龙', hairStyle: 'long', weapon: 'staff' },
-  '斯卡蒂': { hair: '#e5e7eb', coat: '#1c1926', inner: '#991b1b', trim: '#ef4444', skin: '#fae8de', eyes: '#f43f5e', race: '阿戈尔', hairStyle: 'long', weapon: 'blade', hat: 'tricorne' },
-  '浊心斯卡蒂': { hair: '#f1f5f9', coat: '#5c0e19', inner: '#18050a', trim: '#fb7185', skin: '#fae8de', eyes: '#f43f5e', race: '阿戈尔', hairStyle: 'long', weapon: 'orb', cape: '#7f1d1d' },
-  '乌尔比安': { hair: '#cbd5e1', coat: '#111827', inner: '#1e293b', trim: '#38bdf8', skin: '#eed8c9', eyes: '#94a3b8', race: '阿戈尔', hairStyle: 'short', weapon: 'spear', hat: 'tricorne', cape: '#0f172a' },
-  '特蕾西娅': { hair: '#f9a8d4', coat: '#f8fafc', inner: '#fdf2f8', trim: '#fbbf24', skin: '#fdeae0', eyes: '#ec4899', race: '萨卡兹', hairStyle: 'long', weapon: 'orb', crown: true, cape: '#f1f5f9' },
-  '霜星': { hair: '#f1f5f9', coat: '#1e293b', inner: '#0f172a', trim: '#38bdf8', skin: '#f7eff0', eyes: '#38bdf8', race: '卡特斯', hairStyle: 'long', weapon: 'ice', scarf: '#bae6fd' },
-  '爱国者': { hair: '#334155', coat: '#27272a', inner: '#18181b', trim: '#dc2626', skin: '#4b5563', eyes: '#ef4444', race: '温迪戈', hairStyle: 'short', weapon: 'spear', bulky: true, cape: '#7f1d1d' },
-  '塔露拉': { hair: '#e5e7eb', coat: '#18181b', inner: '#7f1d1d', trim: '#f97316', skin: '#f8e2d4', eyes: '#f59e0b', race: '德拉克', hairStyle: 'long', weapon: 'flameblade', cape: '#450a0a' },
-  '普瑞赛斯': { hair: '#1e293b', coat: '#111827', inner: '#e2e8f0', trim: '#22d3ee', skin: '#f8e6da', eyes: '#22d3ee', race: '人类', hairStyle: 'long', weapon: 'orb' },
-  '特雷西斯': { hair: '#1e293b', coat: '#33121c', inner: '#111827', trim: '#dc2626', skin: '#ecd5c6', eyes: '#ef4444', race: '萨卡兹', hairStyle: 'short', weapon: 'blade', cape: '#450a0a' },
-  '魏彦吾': { hair: '#1f2937', coat: '#1e293b', inner: '#b45309', trim: '#fbbf24', skin: '#efd4be', eyes: '#fbbf24', race: '龙', hairStyle: 'short', weapon: 'blade', furCollar: '#fbbf24' },
-  '可露希尔': { hair: '#3730a3', coat: '#1e293b', inner: '#f8fafc', trim: '#f43f5e', skin: '#fae5d8', eyes: '#f43f5e', race: '萨卡兹', hairStyle: 'bob', weapon: 'orb' },
-  '克丽斯腾·莱特': { hair: '#e2e8f0', coat: '#f8fafc', inner: '#0f172a', trim: '#f59e0b', skin: '#fae6d8', eyes: '#38bdf8', race: '黎博利', hairStyle: 'long', weapon: 'orb', cape: '#e2e8f0' },
-  '博士': { hair: '#0c162b', coat: '#132645', inner: '#020617', trim: '#22d3ee', skin: '#020617', eyes: '#22d3ee', race: '■■■', weapon: 'prts', hooded: true },
-};
 
 const HAIR_COLORS = [
   '#222836', '#334155', '#4b5563', '#cbd5e1', '#f1f5f9',
@@ -284,286 +245,574 @@ function drawRobotChibi(ctx, pal) {
   px(ctx, cx - 1, 18, 2, 2, pal.trim);
 }
 
-function drawRaceBehind(ctx, cx, race, pal) {
-  const hairDk = shadeHex(pal.hair, -32);
-  if (race.includes('龙') || race.includes('德拉克') || race.includes('瓦伊凡')) {
-    // Sweeping outlined dragon tail
-    px(ctx, cx + 8, 48, 7, 4, INK); px(ctx, cx + 13, 45, 7, 4, INK); px(ctx, cx + 17, 41, 5, 5, INK);
-    px(ctx, cx + 9, 49, 5, 2, hairDk); px(ctx, cx + 14, 46, 5, 2, pal.hair); px(ctx, cx + 18, 42, 3, 3, pal.trim);
-  } else if (race.includes('菲林') || race.includes('鲁珀') || race.includes('沃尔珀') || race.includes('佩洛')) {
-    // Fluffy outlined tail
-    px(ctx, cx + 8, 47, 7, 5, INK); px(ctx, cx + 12, 43, 7, 6, INK);
-    px(ctx, cx + 9, 48, 5, 3, pal.hair); px(ctx, cx + 13, 44, 5, 4, pal.hair);
-    px(ctx, cx + 15, 44, 3, 2, '#f8fafc');
-  } else if (race.includes('萨科塔')) {
-    // Radiant golden pixel wings!
-    px(ctx, cx - 21, 34, 11, 3, 'rgba(254,240,138,0.88)');
-    px(ctx, cx - 24, 37, 13, 3, 'rgba(250,204,21,0.65)');
-    px(ctx, cx - 19, 40, 9, 2, 'rgba(250,204,21,0.45)');
-    px(ctx, cx + 10, 34, 11, 3, 'rgba(254,240,138,0.88)');
-    px(ctx, cx + 11, 37, 13, 3, 'rgba(250,204,21,0.65)');
-    px(ctx, cx + 10, 40, 9, 2, 'rgba(250,204,21,0.45)');
+// ============================================================
+// Pixel primitives. The figure is painted on its own transparent layer with no ink, then
+// outlineLayer() traces a 1px border around the whole silhouette, so ears, tails and weapons all
+// get one clean outline. Coordinates are continuous; the figure is symmetric about x = 48.
+// ============================================================
+
+const INK_RGB = [0x12, 0x15, 0x21];
+const mirrorX = (pts) => pts.map(([x, y]) => [96 - x, y]);
+
+function hexA(hex, a) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+function newLayer() {
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  return c;
+}
+
+function fillEllipse(g, cx, cy, rx, ry, color) {
+  g.fillStyle = color;
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+    const dy = (y + 0.5 - cy) / ry;
+    if (dy * dy > 1) continue;
+    const half = rx * Math.sqrt(1 - dy * dy);
+    const x0 = Math.round(cx - half);
+    const x1 = Math.round(cx + half);
+    if (x1 > x0) g.fillRect(x0, y, x1 - x0, 1);
   }
 }
 
-function drawRaceHead(ctx, cx, topY, race, pal) {
-  const hairHi = shadeHex(pal.hair, 22);
-  if (race.includes('卡特斯') || race.includes('奇美拉')) {
-    // Tall outlined Cautus bunny ears!
-    px(ctx, cx - 9, topY - 12, 5, 13, INK); px(ctx, cx - 8, topY - 11, 3, 11, pal.hair); px(ctx, cx - 7, topY - 9, 1, 8, '#fda4af');
-    px(ctx, cx + 4, topY - 12, 5, 13, INK); px(ctx, cx + 5, topY - 11, 3, 11, pal.hair); px(ctx, cx + 6, topY - 9, 1, 8, '#fda4af');
-  } else if (race.includes('温迪戈')) {
-    // Towering Wendigo antlers
-    px(ctx, cx - 12, topY - 10, 4, 12, INK); px(ctx, cx - 17, topY - 13, 8, 4, INK);
-    px(ctx, cx - 11, topY - 9, 2, 10, '#e2e8f0'); px(ctx, cx - 16, topY - 12, 6, 2, '#f8fafc');
-    px(ctx, cx + 8, topY - 10, 4, 12, INK); px(ctx, cx + 9, topY - 13, 8, 4, INK);
-    px(ctx, cx + 9, topY - 9, 2, 10, '#e2e8f0'); px(ctx, cx + 10, topY - 12, 6, 2, '#f8fafc');
-  } else if (race.includes('萨卡兹')) {
-    // Curved outlined demon horns
-    px(ctx, cx - 11, topY - 5, 4, 6, INK); px(ctx, cx - 14, topY - 8, 5, 4, INK);
-    px(ctx, cx - 10, topY - 4, 2, 4, '#3f3f46'); px(ctx, cx - 13, topY - 7, 3, 2, '#71717a');
-    px(ctx, cx + 7, topY - 5, 4, 6, INK); px(ctx, cx + 9, topY - 8, 5, 4, INK);
-    px(ctx, cx + 8, topY - 4, 2, 4, '#3f3f46'); px(ctx, cx + 10, topY - 7, 3, 2, '#71717a');
-  } else if (race.includes('萨科塔')) {
-    // Luminous floating Sankta Halo!
-    px(ctx, cx - 9, topY - 8, 18, 3, 'rgba(250,204,21,0.35)');
-    px(ctx, cx - 8, topY - 7, 16, 2, '#fde047');
-    px(ctx, cx - 6, topY - 7, 12, 1, '#ffffff');
-  } else if (race.includes('龙') || race.includes('德拉克') || race.includes('瓦伊凡') || race.includes('麒麟')) {
-    // Sculpted dragon horns
-    px(ctx, cx - 10, topY - 6, 4, 7, INK); px(ctx, cx - 13, topY - 9, 4, 4, INK);
-    px(ctx, cx - 9, topY - 5, 2, 5, pal.trim); px(ctx, cx - 12, topY - 8, 2, 2, '#fef9c3');
-    px(ctx, cx + 6, topY - 6, 4, 7, INK); px(ctx, cx + 9, topY - 9, 4, 4, INK);
-    px(ctx, cx + 7, topY - 5, 2, 5, pal.trim); px(ctx, cx + 10, topY - 8, 2, 2, '#fef9c3');
-  } else if (race.includes('乌萨斯')) {
-    // Round bear ears
-    px(ctx, cx - 11, topY - 3, 5, 5, INK); px(ctx, cx - 10, topY - 2, 3, 3, pal.hair); px(ctx, cx - 9, topY - 1, 1, 1, '#fca5a5');
-    px(ctx, cx + 6, topY - 3, 5, 5, INK); px(ctx, cx + 7, topY - 2, 3, 3, pal.hair); px(ctx, cx + 8, topY - 1, 1, 1, '#fca5a5');
-  } else if (race.includes('菲林') || race.includes('鲁珀') || race.includes('沃尔珀') || race.includes('佩洛') || race.includes('库兰塔')) {
-    // Pointed animal ears with inner pink highlight
-    px(ctx, cx - 10, topY - 6, 5, 7, INK); px(ctx, cx - 9, topY - 5, 3, 5, pal.hair); px(ctx, cx - 8, topY - 3, 1, 3, '#fda4af');
-    px(ctx, cx + 5, topY - 6, 5, 7, INK); px(ctx, cx + 6, topY - 5, 3, 5, pal.hair); px(ctx, cx + 7, topY - 3, 1, 3, '#fda4af');
-  } else if (race.includes('卡普里尼') || race.includes('埃拉菲亚') || race.includes('丰蹄')) {
-    px(ctx, cx - 10, topY - 6, 4, 7, INK); px(ctx, cx - 9, topY - 5, 2, 5, '#e7e5e4');
-    px(ctx, cx + 6, topY - 6, 4, 7, INK); px(ctx, cx + 7, topY - 5, 2, 5, '#e7e5e4');
-  } else if (race.includes('黎博利')) {
-    px(ctx, cx - 3, topY - 5, 6, 4, INK); px(ctx, cx - 2, topY - 4, 4, 2, hairHi);
-    px(ctx, cx - 1, topY - 7, 3, 3, pal.trim);
+function fillPoly(g, pts, color) {
+  g.fillStyle = color;
+  const ys = pts.map((p) => p[1]);
+  for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) {
+    const yc = y + 0.5;
+    const xs = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i];
+      const [bx, by] = pts[(i + 1) % pts.length];
+      if ((ay <= yc && by > yc) || (by <= yc && ay > yc)) xs.push(ax + ((yc - ay) / (by - ay)) * (bx - ax));
+    }
+    xs.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      const a = Math.round(xs[i]);
+      const b = Math.round(xs[i + 1]);
+      if (b > a) g.fillRect(a, y, b - a, 1);
+    }
   }
 }
 
-function drawWeapon(ctx, cx, weapon, pal) {
+function dot(g, x, y, r, color) {
+  if (r < 0.75) {
+    g.fillStyle = color;
+    g.fillRect(Math.floor(x), Math.floor(y), 1, 1);
+  } else {
+    fillEllipse(g, x, y, r, r, color);
+  }
+}
+
+// Brush stroke along a polyline; the radius tapers linearly from r0 at the start to r1 at the end.
+function strokePath(g, pts, r0, color, r1 = r0) {
+  const lens = [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    lens.push(l);
+    total += l;
+  }
+  let walked = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1];
+    const [bx, by] = pts[i];
+    const steps = Math.max(1, Math.ceil(lens[i - 1] * 2));
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const r = r0 + (r1 - r0) * ((walked + lens[i - 1] * t) / (total || 1));
+      dot(g, ax + (bx - ax) * t, ay + (by - ay) * t, r, color);
+    }
+    walked += lens[i - 1];
+  }
+}
+
+function ellipsePoints(cx, cy, rx, ry, n = 28) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const t = (i / n) * Math.PI * 2;
+    pts.push([cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]);
+  }
+  return pts;
+}
+
+function outlineLayer(layer) {
+  const g = layer.getContext('2d');
+  const img = g.getImageData(0, 0, W, H);
+  const src = new Uint8ClampedArray(img.data);
+  const solid = (x, y) => x >= 0 && y >= 0 && x < W && y < H && src[(y * W + x) * 4 + 3] > 40;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      if (src[i + 3] > 40) continue;
+      if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) {
+        img.data[i] = INK_RGB[0];
+        img.data[i + 1] = INK_RGB[1];
+        img.data[i + 2] = INK_RGB[2];
+        img.data[i + 3] = 255;
+      }
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+
+// ============================================================
+// Original chibi figure (head ~23px, body ~24px, feet on y = 61).
+// Look is derived from race / profession / rarity only, not from any specific character.
+// ============================================================
+
+const raceHas = (race, ...names) => names.some((n) => race.includes(n));
+
+// Where the right hand grips each held weapon; null = hand hangs at the side.
+const GRIP = {
+  blade: [58.8, 48], flameblade: [58.8, 48], spear: [59.2, 46], staff: [59.7, 46], ice: [59.7, 46],
+  gun: [58, 45.5], cannon: [57.5, 41],
+};
+
+function buildTones(pal) {
+  return {
+    hair: pal.hair, hairDk: shadeHex(pal.hair, -30), hairDeep: shadeHex(pal.hair, -55), hairHi: shadeHex(pal.hair, 36),
+    skin: pal.skin, skinSh: shadeHex(pal.skin, -24),
+    coat: pal.coat, coatDk: shadeHex(pal.coat, -26), coatHi: shadeHex(pal.coat, 24),
+    inner: pal.inner || '#0f172a', trim: pal.trim,
+    pants: '#1b2130', boot: '#0e121b',
+  };
+}
+
+function paintTail(g, race, c) {
+  if (raceHas(race, '龙', '麒麟')) {
+    strokePath(g, [[53, 56], [60, 58], [66, 56], [70, 51]], 3.2, c.hairDk, 0.9);
+    for (const [x, y] of [[58, 56], [62, 56], [66, 54], [68, 51]]) dot(g, x, y, 0.5, c.trim);
+  } else if (raceHas(race, '德拉克', '瓦伊凡')) {
+    strokePath(g, [[53, 56], [60, 58], [66, 55], [69, 49]], 3, '#2a2230', 0.7);
+    for (const [x, y] of [[59, 56], [63, 56], [67, 52]]) dot(g, x, y, 0.5, '#7f1d1d');
+  } else if (raceHas(race, '鲁珀', '沃尔珀', '佩洛')) {
+    strokePath(g, [[55, 54], [61, 53], [65, 48], [66, 42]], 2, c.hair, 3.2);
+    strokePath(g, [[58, 55], [63, 52], [66, 47]], 0.6, c.hairDk);
+    fillEllipse(g, 66, 41.5, 2.4, 2.2, raceHas(race, '沃尔珀') ? '#f8fafc' : c.hairHi);
+  } else if (raceHas(race, '菲林')) {
+    strokePath(g, [[55, 54], [61, 52], [64, 47], [63, 42], [60, 40]], 1.3, c.hair, 1.1);
+    dot(g, 60, 40, 1.1, c.hairHi);
+  } else if (raceHas(race, '库兰塔')) {
+    strokePath(g, [[55, 51], [60, 53], [62, 59]], 2.4, c.hair, 1.2);
+    strokePath(g, [[57, 52], [61, 56]], 0.6, c.hairHi);
+  }
+}
+
+// Ears and horns sit under the hair mass, so they are painted before it.
+function paintRaceHeadBack(g, race, c) {
+  const pink = '#e8a0ae';
+  const pair = (pts, color) => { fillPoly(g, pts, color); fillPoly(g, mirrorX(pts), color); };
+  const pairStroke = (pts, r0, color, r1) => { strokePath(g, pts, r0, color, r1); strokePath(g, mirrorX(pts), r0, color, r1); };
+
+  if (raceHas(race, '卡特斯', '奇美拉')) {
+    strokePath(g, [[43, 17], [42, 10], [40, 3]], 2.6, c.hair, 2.1);
+    strokePath(g, [[53, 17], [55, 10], [58, 4]], 2.6, c.hair, 2.1);
+    strokePath(g, [[42.5, 15], [41.6, 9], [40.4, 4]], 0.6, pink);
+    strokePath(g, [[53.5, 15], [54.8, 9], [57.4, 5]], 0.6, pink);
+  } else if (raceHas(race, '温迪戈')) {
+    const bone = '#e7e2d6';
+    pairStroke([[41, 17], [37, 10], [33, 4]], 1.3, bone, 0.6);
+    pairStroke([[37, 10], [32, 9]], 0.9, bone, 0.5);
+    pairStroke([[35, 7], [37, 2]], 0.8, bone, 0.5);
+  } else if (raceHas(race, '萨卡兹', '血魔', '巫妖')) {
+    pairStroke([[41, 18], [37, 14], [35, 9], [36, 5]], 1.8, '#3a3a44', 0.6);
+    pairStroke([[40, 16.5], [36.5, 13], [35, 9.5]], 0.5, '#6b6b78');
+  } else if (raceHas(race, '龙', '麒麟')) {
+    pairStroke([[42, 17], [40, 11], [36, 6]], 1.6, '#e9dcc0', 0.6);
+    pairStroke([[40, 11], [43, 7]], 0.9, '#e9dcc0', 0.5);
+  } else if (raceHas(race, '德拉克', '瓦伊凡')) {
+    pairStroke([[41, 18], [36, 14], [32, 13]], 1.8, '#3b2a2a', 0.5);
+  } else if (raceHas(race, '乌萨斯')) {
+    fillEllipse(g, 39, 17, 3.4, 3.4, c.hair); fillEllipse(g, 57, 17, 3.4, 3.4, c.hair);
+    fillEllipse(g, 39, 17, 1.6, 1.6, c.hairDeep); fillEllipse(g, 57, 17, 1.6, 1.6, c.hairDeep);
+  } else if (raceHas(race, '沃尔珀')) {
+    pair([[36, 24], [46, 15], [33, 5]], c.hair);
+    pair([[38, 21], [43, 16.5], [35, 9]], '#f8fafc');
+  } else if (raceHas(race, '鲁珀')) {
+    pair([[37.5, 22], [45, 15], [38, 6]], c.hair);
+    pair([[39, 19.5], [43, 16], [38.8, 10]], c.hairDeep);
+  } else if (raceHas(race, '菲林')) {
+    pair([[37.5, 23], [45, 15.5], [36, 9]], c.hair);
+    pair([[39, 20], [43, 16.5], [37.8, 12]], pink);
+  } else if (raceHas(race, '库兰塔')) {
+    pair([[39.5, 19], [44, 16.5], [35, 9.5]], c.hair);
+    pair([[40.5, 17.8], [42.6, 16.6], [37.5, 12]], c.hairDeep);
+  } else if (raceHas(race, '卡普里尼')) {
+    pairStroke([[40, 19], [36, 17], [34, 20], [35, 24], [38, 24]], 1.6, '#d6c8a8', 0.8);
+  } else if (raceHas(race, '埃拉菲亚', '丰蹄')) {
+    pairStroke([[42, 17], [40, 12], [38, 9]], 1, '#d6c8a8', 0.5);
+    pairStroke([[40, 12], [37, 12]], 0.6, '#d6c8a8');
+  } else if (raceHas(race, '黎博利')) {
+    pair([[38, 25], [30, 20], [32, 24], [29, 26], [33, 27], [30, 30], [38, 29]], c.hairHi);
+    pairStroke([[37, 26], [31, 22]], 0.5, c.hairDk);
+  }
+}
+
+function paintBackHair(g, style, c) {
+  if (style === 'long') {
+    fillPoly(g, [[37, 24], [59, 24], [61, 49], [58, 47], [56, 51], [52, 48], [48, 51], [44, 48], [40, 51], [38, 47], [35, 49]], c.hairDk);
+    strokePath(g, [[38, 30], [37, 45]], 0.5, c.hair);
+    strokePath(g, [[58, 30], [59, 45]], 0.5, c.hair);
+  } else if (style === 'twintail') {
+    for (const side of [-1, 1]) {
+      const pts = [[48 + side * 11, 21], [48 + side * 15, 29], [48 + side * 16, 39], [48 + side * 14, 50]];
+      strokePath(g, pts, 2.8, c.hairDk, 1.6);
+      strokePath(g, pts.map(([x, y]) => [x - side * 0.8, y]), 1.2, c.hair, 0.6);
+      fillEllipse(g, 48 + side * 11, 21.5, 1.6, 1.6, c.trim);
+    }
+  } else if (style === 'bob') {
+    fillPoly(g, [[36, 24], [60, 24], [60.5, 37], [57, 35], [54, 38], [42, 38], [39, 35], [35.5, 37]], c.hairDk);
+  } else if (style === 'pony') {
+    strokePath(g, [[55, 17], [61, 21], [62.5, 31], [60, 40]], 2.4, c.hairDk, 1);
+    strokePath(g, [[56, 18], [60.5, 22], [61.5, 30]], 0.6, c.hair);
+    dot(g, 56.5, 18.5, 1.3, c.trim);
+  }
+}
+
+function paintBody(g, c, pal, grip) {
+  const w = pal.bulky ? 2 : 0;
+
+  // legs and boots
+  g.fillStyle = c.pants;
+  g.fillRect(44, 56, 3, 3);
+  g.fillRect(50, 56, 3, 3);
+  g.fillStyle = c.boot;
+  g.fillRect(43, 59, 4, 3);
+  g.fillRect(50, 59, 4, 3);
+  g.fillStyle = '#3a4357';
+  g.fillRect(44, 59, 1, 1);
+  g.fillRect(51, 59, 1, 1);
+
+  // coat with light from the upper left
+  fillPoly(g, [[41 - w, 38], [55 + w, 38], [57 + w, 41], [56 + w, 50], [58 + w, 56], [38 - w, 56], [40 - w, 50], [39 - w, 41]], c.coat);
+  fillPoly(g, [[53 + w, 38], [55 + w, 38], [57 + w, 41], [56 + w, 50], [58 + w, 56], [54 + w, 56], [53 + w, 50]], c.coatDk);
+  g.fillStyle = c.coatHi;
+  g.fillRect(41 - w, 38, 12, 1);
+  g.fillRect(40 - w, 39, 3, 2);
+  fillPoly(g, [[45.5, 38], [50.5, 38], [49, 49], [47, 49]], c.inner);
+  strokePath(g, [[45, 38], [47, 48]], 0.5, c.trim);
+  strokePath(g, [[51, 38], [49, 48]], 0.5, c.trim);
+  g.fillStyle = '#151a26';
+  g.fillRect(40 - w, 49, 17 + 2 * w, 2);
+  g.fillStyle = c.trim;
+  g.fillRect(47, 49, 3, 2);
+  g.fillRect(39 - w, 55, 19 + 2 * w, 1);
+  g.fillStyle = c.coatDk;
+  g.fillRect(48, 51, 1, 4);
+
+  // left arm hangs; right arm hangs or reaches the weapon grip
+  strokePath(g, [[40.5 - w, 40], [38.6 - w, 46], [38.2 - w, 50]], 1.6, c.coat);
+  strokePath(g, [[39.6 - w, 41], [37.8 - w, 47]], 0.5, c.coatHi);
+  g.fillStyle = c.trim;
+  g.fillRect(37 - w, 50, 3, 1);
+  fillEllipse(g, 38.2 - w, 52.3, 1.6, 1.6, pal.hooded ? '#0f172a' : c.skin);
+  if (grip) {
+    strokePath(g, [[55.5 + w, 40], [57.6 + w, 44], grip], 1.6, c.coatDk);
+  } else {
+    strokePath(g, [[55.5 + w, 40], [57.4 + w, 46], [57.8 + w, 50]], 1.6, c.coatDk);
+    g.fillStyle = c.trim;
+    g.fillRect(57 + w, 50, 3, 1);
+    fillEllipse(g, 57.8 + w, 52.3, 1.6, 1.6, pal.hooded ? '#0f172a' : c.skin);
+  }
+
+  // collar piece
+  if (pal.furCollar) {
+    fillEllipse(g, 48, 38.6, 10, 2.4, pal.furCollar);
+    for (const x of [39, 43, 48, 53, 57]) dot(g, x, 39.6, 1.4, pal.furCollar);
+    g.fillStyle = shadeHex(pal.furCollar, -30);
+    g.fillRect(41, 40, 14, 1);
+  } else if (pal.scarf) {
+    fillPoly(g, [[40, 36.5], [56, 36.5], [57, 40], [39, 40]], pal.scarf);
+    g.fillStyle = shadeHex(pal.scarf, -30);
+    g.fillRect(40, 39, 16, 1);
+    strokePath(g, [[42, 40], [41.4, 46]], 1.1, pal.scarf, 0.9);
+  }
+}
+
+function paintHead(g, c, pal, look) {
+  if (pal.hooded) {
+    fillEllipse(g, 48, 26, 12, 11.5, c.coatDk);
+    fillEllipse(g, 47.5, 25.2, 11.2, 10.6, c.coat);
+    strokePath(g, ellipsePoints(47.2, 24.6, 9.8, 9.4, 16).slice(9, 14), 0.5, c.coatHi);
+    fillEllipse(g, 48, 29.5, 8, 7, '#04060c');
+    g.fillStyle = '#0e7490';
+    g.fillRect(42, 29, 13, 2);
+    g.fillStyle = '#67e8f9';
+    g.fillRect(43, 29, 4, 1);
+    g.fillStyle = '#fef08a';
+    g.fillRect(52, 30, 1, 1);
+    return;
+  }
+
+  // hair mass, shadowed toward the lower right
+  fillEllipse(g, 48, 25.5, 11.5, 10.5, c.hairDk);
+  fillEllipse(g, 47.5, 24.5, 10.8, 9.6, c.hair);
+  for (let x = 41; x <= 55; x++) {
+    if ((x + look.bangShift) % 4 === 1) continue;
+    const y = 17 + Math.round(((x - 48) / 7) ** 2 * 2);
+    g.fillStyle = c.hairHi;
+    g.fillRect(x, y, 1, 1);
+  }
+
+  // face
+  fillEllipse(g, 48, 30, 8.6, 7, c.skin);
+  g.fillStyle = c.skinSh;
+  g.fillRect(46, 37, 5, 1);
+
+  // eyes
+  paintEye(g, 42, 29, pal.eyes, false, look);
+  paintEye(g, 51, 29, pal.eyes, true, look);
+
+  // mouth and blush
+  g.fillStyle = shadeHex(c.skin, -80);
+  if (look.mouth === 'smile') {
+    g.fillRect(47, 34, 2, 1);
+    g.fillRect(46, 33, 1, 1);
+    g.fillRect(49, 33, 1, 1);
+  } else {
+    g.fillRect(47, 34, look.female ? 1 : 2, 1);
+  }
+  g.fillStyle = 'rgba(244,114,142,0.45)';
+  g.fillRect(41, 33, 2, 1);
+  g.fillRect(54, 33, 2, 1);
+
+  // bangs: zig-zag strands, each casting a 1px shadow on the forehead
+  for (let i = 0; i < 19; i++) {
+    const x = 39 + i;
+    const base = BANG_PATTERN[(i + look.bangShift) % BANG_PATTERN.length];
+    const len = Math.max(1, Math.min(6, base + Math.round(look.sweep * (i / 18 - 0.5))));
+    g.fillStyle = c.hair;
+    g.fillRect(x, 21, 1, len);
+    if (x >= 40 && x <= 56) {
+      g.fillStyle = c.skinSh;
+      g.fillRect(x, 21 + len, 1, 1);
+    }
+  }
+  // side locks framing the face
+  const lock = look.style === 'short' || look.style === 'spiky' ? 8 : 13;
+  g.fillStyle = c.hair;
+  g.fillRect(39, 21, 2, lock);
+  g.fillRect(56, 21, 2, lock);
+  g.fillStyle = c.hairDk;
+  g.fillRect(40, 25, 1, lock - 4);
+  g.fillRect(56, 25, 1, lock - 4);
+  if (look.style === 'spiky') {
+    fillPoly(g, [[40, 18], [42, 11], [45, 16]], c.hair);
+    fillPoly(g, [[45, 16], [49, 9], [51, 15]], c.hair);
+    fillPoly(g, [[51, 15], [55, 11], [56, 18]], c.hair);
+  }
+}
+
+const BANG_PATTERN = [2, 4, 6, 5, 3, 5, 6, 4, 2, 4, 6, 5, 3, 5, 6, 4];
+
+// 4x4 eye: lash, shaded iris with pupil and catchlight, bright lower rim. Male eyes are one row shorter.
+function paintEye(g, x, y, color, mirrored, look) {
+  const dk = shadeHex(color, -70);
+  const hi = shadeHex(color, 60);
+  g.fillStyle = INK;
+  g.fillRect(x, y, 4, 1);
+  if (look.female) g.fillRect(mirrored ? x + 4 : x - 1, y - (look.sharp ? 1 : 0), 1, 1);
+  const rows = look.female ? 3 : 2;
+  g.fillStyle = color;
+  g.fillRect(x, y + 1, 4, rows);
+  g.fillStyle = dk;
+  g.fillRect(x, y + 1, 4, 1);
+  g.fillRect(x + 1, y + 2, 2, 1);
+  if (look.female) {
+    g.fillStyle = hi;
+    g.fillRect(x + 1, y + 3, 2, 1);
+  }
+  g.fillStyle = '#ffffff';
+  g.fillRect(mirrored ? x + 2 : x + 1, y + 1, 1, 1);
+}
+
+function paintRaceHeadFront(g, race, c) {
+  if (raceHas(race, '佩洛')) {
+    fillEllipse(g, 37.5, 27, 2.6, 5.5, c.hairDk);
+    fillEllipse(g, 58.5, 27, 2.6, 5.5, c.hairDk);
+  }
+}
+
+function paintHeadwear(g, pal) {
+  if (pal.hat === 'tricorne') {
+    fillPoly(g, [[33, 19.5], [63, 19.5], [60, 16], [53, 15], [48, 9], [43, 15], [36, 16]], '#1e2533');
+    g.fillStyle = pal.trim;
+    g.fillRect(38, 17, 21, 1);
+  } else if (pal.crown) {
+    fillPoly(g, [[42, 16.5], [54, 16.5], [55, 10], [52, 13], [48, 8], [44, 13], [41, 10]], '#fbbf24');
+    g.fillStyle = '#fef08a';
+    g.fillRect(43, 15, 10, 1);
+    g.fillStyle = '#f43f5e';
+    g.fillRect(47, 12, 2, 2);
+  }
+}
+
+function paintInfection(g) {
+  fillPoly(g, [[39, 42], [41, 37.5], [43.5, 42]], '#d97706');
+  fillPoly(g, [[41, 41], [42.5, 38.5], [43.5, 41]], '#fbbf24');
+  g.fillStyle = '#fef3c7';
+  g.fillRect(41, 39, 1, 1);
+}
+
+// Held weapon on its own layer so it gets its own outline over the body.
+function paintWeapon(g, weapon, c, grip) {
   if (weapon === 'blade' || weapon === 'flameblade') {
-    const col = weapon === 'flameblade' ? '#f97316' : '#cbd5e1';
-    const edge = weapon === 'flameblade' ? '#fef08a' : '#ffffff';
-    px(ctx, cx + 13, 19, 5, 27, INK);
-    px(ctx, cx + 14, 20, 3, 25, col);
-    px(ctx, cx + 15, 20, 1, 24, edge);
-    px(ctx, cx + 10, 44, 11, 3, INK); px(ctx, cx + 11, 45, 9, 1, '#94a3b8');
-    px(ctx, cx + 14, 47, 3, 5, INK);
+    const steel = weapon === 'flameblade' ? '#f97316' : '#cbd5e1';
+    const edge = weapon === 'flameblade' ? '#fde047' : '#ffffff';
+    strokePath(g, [[60, 46], [68, 22]], 1.1, steel, 0.6);
+    strokePath(g, [[59.4, 45], [67.3, 22.5]], 0.5, edge);
+    strokePath(g, [[57, 45.5], [62.7, 47.5]], 0.9, '#64748b');
+    strokePath(g, [[59.5, 47], [58, 52]], 0.8, '#3b2a20');
+    dot(g, 57.9, 52.6, 0.9, c.trim);
   } else if (weapon === 'spear') {
-    px(ctx, cx + 14, 12, 4, 48, INK);
-    px(ctx, cx + 15, 13, 2, 46, '#94a3b8');
-    px(ctx, cx + 13, 10, 6, 9, INK);
-    px(ctx, cx + 14, 11, 4, 7, pal.trim);
-    px(ctx, cx + 15, 9, 2, 4, '#ffffff');
-  } else if (weapon === 'staff' || weapon === 'arts' || weapon === 'ice') {
-    const orb = weapon === 'ice' ? '#38bdf8' : pal.trim;
-    px(ctx, cx + 14, 24, 4, 36, INK);
-    px(ctx, cx + 15, 25, 2, 34, '#78350f');
-    px(ctx, cx + 12, 17, 8, 8, INK);
-    px(ctx, cx + 13, 18, 6, 6, orb);
-    px(ctx, cx + 14, 19, 3, 3, '#ffffff');
-  } else if (weapon === 'gun' || weapon === 'cannon') {
-    const h = weapon === 'cannon' ? 6 : 4;
-    px(ctx, cx + 10, 38, 16, h + 2, INK);
-    px(ctx, cx + 11, 39, 14, h, '#334155');
-    px(ctx, cx + 22, 39, 3, h - 1, pal.trim);
-    px(ctx, cx + 12, 39 + h, 3, 5, INK);
+    strokePath(g, [[58, 61], [62, 10]], 0.6, '#8b6b4a');
+    fillPoly(g, [[62.4, 3], [64.6, 10], [62.6, 13], [60.4, 10]], c.trim);
+    strokePath(g, [[62.4, 5], [62.4, 11]], 0.5, '#ffffff');
+    strokePath(g, [[60.6, 13], [64.4, 13]], 0.6, '#475569');
+  } else if (weapon === 'staff' || weapon === 'ice') {
+    const crystal = weapon === 'ice' ? '#7dd3fc' : c.trim;
+    strokePath(g, [[59, 60], [61, 18]], 0.6, '#7c5a3a');
+    strokePath(g, ellipsePoints(61.3, 14, 3.2, 3.6, 20), 0.5, '#94a3b8');
+    fillPoly(g, [[61.3, 10.5], [63, 14], [61.3, 17.5], [59.6, 14]], crystal);
+    g.fillStyle = '#ffffff';
+    g.fillRect(61, 12, 1, 2);
+  } else if (weapon === 'gun') {
+    fillPoly(g, [[46, 46.5], [51, 45], [51.5, 48], [47, 49.5]], '#3b4252');
+    fillPoly(g, [[50, 45], [66, 41], [67, 43.5], [51, 47.5]], '#2b3444');
+    strokePath(g, [[66, 41.8], [72, 40.3]], 0.6, '#1f2733');
+    strokePath(g, [[54, 44.6], [63, 42.4]], 0.5, c.trim);
+    g.fillStyle = '#1f2733';
+    g.fillRect(56, 46, 2, 3);
+  } else if (weapon === 'cannon') {
+    fillPoly(g, [[50, 36], [72, 30], [73.5, 35], [51.5, 41]], '#33303a');
+    strokePath(g, [[52, 37], [71, 31.8]], 0.5, '#57525f');
+    fillEllipse(g, 73, 32.6, 1.6, 2.8, '#18181b');
+    strokePath(g, [[61, 33.6], [62.3, 38]], 0.6, c.trim);
   } else if (weapon === 'shield') {
-    px(ctx, cx - 22, 34, 10, 20, INK);
-    px(ctx, cx - 21, 35, 8, 18, '#334155');
-    px(ctx, cx - 20, 36, 6, 16, pal.coat);
-    px(ctx, cx - 18, 38, 2, 12, pal.trim);
-  } else if (weapon === 'orb' || weapon === 'mon3tr' || weapon === 'prts') {
-    const glow = weapon === 'mon3tr' ? '#34d399' : pal.trim;
-    px(ctx, cx + 15, 26, 8, 8, 'rgba(255,255,255,0.22)');
-    px(ctx, cx + 16, 27, 6, 6, INK);
-    px(ctx, cx + 17, 28, 4, 4, glow);
-    px(ctx, cx + 18, 29, 2, 2, '#ffffff');
+    fillPoly(g, [[30, 38], [40, 38], [40, 52], [35, 57.5], [30, 52]], '#334155');
+    fillPoly(g, [[31.5, 39.5], [38.5, 39.5], [38.5, 51.4], [35, 55.4], [31.5, 51.4]], c.coat);
+    g.fillStyle = c.trim;
+    g.fillRect(34, 41, 2, 12);
+    g.fillRect(32, 45, 6, 1);
+  } else if (weapon === 'orb' || weapon === 'arts' || weapon === 'prts') {
+    fillEllipse(g, 65, 30, 3, 3, '#1e293b');
+    fillEllipse(g, 65, 30, 2, 2, c.trim);
+    g.fillStyle = '#ffffff';
+    g.fillRect(64, 29, 1, 1);
   }
+  if (grip) fillEllipse(g, grip[0], grip[1], 1.7, 1.7, c.skin);
+}
+
+// Light effects are not outlined: wings sit behind the figure, halos and glows in front of it.
+function paintBackGlow(ctx, race) {
+  if (!raceHas(race, '萨科塔')) return;
+  const outer = [[44, 42], [30, 33], [25, 35], [28, 39], [24, 42], [29, 45], [27, 49], [42, 48]];
+  const inner = [[44, 42], [32, 36], [29, 40], [32, 44], [42, 46]];
+  for (const pts of [outer, mirrorX(outer)]) fillPoly(ctx, pts, 'rgba(255,248,220,0.42)');
+  for (const pts of [inner, mirrorX(inner)]) fillPoly(ctx, pts, 'rgba(255,255,255,0.8)');
+}
+
+function paintFrontGlow(ctx, race, weapon, c) {
+  if (raceHas(race, '萨科塔')) {
+    fillEllipse(ctx, 48, 11, 9, 2.8, 'rgba(253,224,71,0.25)');
+    strokePath(ctx, ellipsePoints(48, 11, 7, 1.8, 32), 0.5, '#fde68a');
+  }
+  if (weapon === 'orb' || weapon === 'arts' || weapon === 'prts') {
+    fillEllipse(ctx, 65, 30, 6, 6, hexA(c.trim, 0.18));
+  } else if (weapon === 'staff' || weapon === 'ice') {
+    fillEllipse(ctx, 61.3, 14, 5.5, 5.5, hexA(weapon === 'ice' ? '#7dd3fc' : c.trim, 0.2));
+  } else if (weapon === 'flameblade') {
+    for (const [x, y] of [[69, 24], [66, 30], [70, 31], [64, 36], [67, 38]]) dot(ctx, x, y, 0.5, 'rgba(253,186,116,0.85)');
+  }
+}
+
+function pickLook(pal, card, rng) {
+  const female = card.gender === '女';
+  const style = pal.hairStyle || (female ? pick(rng, ['long', 'bob', 'twintail', 'pony']) : pick(rng, ['short', 'spiky', 'short', 'pony']));
+  return {
+    female,
+    style,
+    sharp: rng() < 0.4,
+    mouth: rng() < 0.5 ? 'smile' : 'flat',
+    bangShift: Math.floor(rng() * BANG_PATTERN.length),
+    sweep: Math.round((rng() - 0.5) * 6),
+  };
 }
 
 function drawChibiHumanoid(ctx, pal, card, rng) {
-  const cx = 48;
-  const topY = 17;
-  const hairDk = shadeHex(pal.hair, -28);
-  const hairHi = shadeHex(pal.hair, 32);
-  const coatDk = shadeHex(pal.coat, -26);
-  const coatHi = shadeHex(pal.coat, 24);
-  const skinSh = shadeHex(pal.skin, -18);
+  const c = buildTones(pal);
+  const race = pal.race || '';
+  const look = pickLook(pal, card, rng);
+  const grip = pal.hooded ? null : GRIP[pal.weapon] || null;
 
-  // Soft ground shadow
-  px(ctx, cx - 11, 61, 22, 3, 'rgba(0,0,0,0.45)');
+  fillEllipse(ctx, 48, 62.5, 13, 1.6, 'rgba(0,0,0,0.45)');
+  paintBackGlow(ctx, race);
 
-  // Optional flowing cape behind body
+  const fig = newLayer();
+  const g = fig.getContext('2d');
   if (pal.cape) {
-    px(ctx, cx - 13, 36, 26, 21, INK);
-    px(ctx, cx - 12, 37, 24, 19, pal.cape);
-    px(ctx, cx - 12, 53, 24, 3, shadeHex(pal.cape, -26));
+    fillPoly(g, [[40, 38], [56, 38], [62, 58], [34, 58]], pal.cape);
+    g.fillStyle = shadeHex(pal.cape, -26);
+    for (const x of [37, 43, 53, 59]) g.fillRect(x, 50, 1, 8);
   }
-
-  // Race features behind (tail / wings)
-  drawRaceBehind(ctx, cx, pal.race, pal);
-
-  // Back hair layer (long / bob / twintails)
-  const hs = pal.hairStyle || (card.gender === '女' ? pick(rng, ['long', 'bob', 'twintail']) : 'short');
+  if (!pal.hooded) paintBackHair(g, look.style, c);
+  paintTail(g, race, c);
+  paintBody(g, c, pal, grip);
+  if (card.infected === '感染者') paintInfection(g);
+  if (!pal.hooded) paintRaceHeadBack(g, race, c);
+  paintHead(g, c, pal, look);
   if (!pal.hooded) {
-    if (hs === 'long') {
-      px(ctx, cx - 12, topY + 6, 24, 24, INK);
-      px(ctx, cx - 11, topY + 7, 22, 22, hairDk);
-      px(ctx, cx - 10, topY + 7, 20, 18, pal.hair);
-    } else if (hs === 'twintail') {
-      px(ctx, cx - 15, topY + 8, 6, 22, INK); px(ctx, cx - 14, topY + 9, 4, 20, pal.hair);
-      px(ctx, cx + 9, topY + 8, 6, 22, INK); px(ctx, cx + 10, topY + 9, 4, 20, pal.hair);
-    } else if (hs === 'bob') {
-      px(ctx, cx - 11, topY + 6, 22, 16, INK);
-      px(ctx, cx - 10, topY + 7, 20, 14, pal.hair);
-    }
+    paintRaceHeadFront(g, race, c);
+    paintHeadwear(g, pal);
   }
+  outlineLayer(fig);
+  ctx.drawImage(fig, 0, 0);
 
-  // Outlined Legs & Tactical Boots
-  px(ctx, cx - 7, 51, 6, 11, INK); px(ctx, cx + 1, 51, 6, 11, INK);
-  px(ctx, cx - 6, 52, 4, 6, '#1e293b'); px(ctx, cx + 2, 52, 4, 6, '#1e293b');
-  px(ctx, cx - 7, 58, 6, 3, '#0f172a'); px(ctx, cx + 1, 58, 6, 3, '#0f172a');
-  px(ctx, cx - 6, 58, 2, 1, pal.trim); px(ctx, cx + 2, 58, 2, 1, pal.trim);
-
-  // Outlined Torso / Tactical Jacket
-  const bw = pal.bulky ? 20 : 16;
-  const bx = cx - Math.floor(bw / 2);
-  px(ctx, bx - 1, 35, bw + 2, 18, INK);
-  px(ctx, bx, 36, bw, 16, pal.coat);
-  px(ctx, bx, 36, bw, 3, coatHi);
-  px(ctx, bx, 49, bw, 3, coatDk);
-  // Inner shirt + tactical tie/trim
-  px(ctx, cx - 3, 36, 6, 15, pal.inner || '#0f172a');
-  px(ctx, cx - 1, 37, 2, 13, pal.trim);
-  // Belt buckle
-  px(ctx, bx, 47, bw, 2, INK);
-  px(ctx, cx - 2, 47, 4, 2, pal.trim);
-  // Optional scarf or fur collar
-  if (pal.scarf || pal.furCollar) {
-    const col = pal.scarf || pal.furCollar;
-    px(ctx, bx - 1, 34, bw + 2, 4, INK);
-    px(ctx, bx, 35, bw, 2, col);
+  if (pal.weapon) {
+    const wl = newLayer();
+    paintWeapon(wl.getContext('2d'), pal.weapon, c, grip);
+    outlineLayer(wl);
+    ctx.drawImage(wl, 0, 0);
   }
-
-  // Outlined Arms & Hands
-  px(ctx, bx - 4, 36, 4, 14, INK); px(ctx, bx - 3, 37, 2, 10, pal.coat); px(ctx, bx - 3, 47, 2, 2, pal.hooded ? '#0f172a' : pal.skin);
-  px(ctx, bx + bw, 36, 4, 14, INK); px(ctx, bx + bw + 1, 37, 2, 10, pal.coat); px(ctx, bx + bw + 1, 47, 2, 2, pal.hooded ? '#0f172a' : pal.skin);
-
-  // Outlined Chibi Head
-  if (pal.hooded) {
-    // Iconic Doctor Hooded Silhouette + Cyan Visor
-    px(ctx, cx - 11, topY - 2, 22, 20, INK);
-    px(ctx, cx - 9, topY - 4, 18, 22, INK);
-    px(ctx, cx - 10, topY - 1, 20, 18, pal.coat);
-    px(ctx, cx - 8, topY - 3, 16, 19, pal.coat);
-    px(ctx, cx - 8, topY - 2, 16, 3, coatHi);
-    px(ctx, cx - 7, topY + 3, 14, 12, '#030712');
-    // Glowing PRTS Visor
-    px(ctx, cx - 6, topY + 7, 12, 3, '#0e7490');
-    px(ctx, cx - 5, topY + 7, 4, 1, '#67e8f9');
-    px(ctx, cx + 3, topY + 8, 2, 1, '#fef08a');
-    px(ctx, cx - 10, topY + 16, 20, 1, '#22d3ee');
-  } else {
-    // Rounded outlined head contour
-    px(ctx, cx - 10, topY + 1, 20, 16, INK);
-    px(ctx, cx - 8, topY - 1, 16, 19, INK);
-    // Skin base + soft forehead/chin shading
-    px(ctx, cx - 8, topY + 3, 16, 14, pal.skin);
-    px(ctx, cx - 7, topY + 16, 14, 1, skinSh);
-    // Soft anime cheek blush!
-    px(ctx, cx - 7, topY + 13, 2, 1, '#fda4af');
-    px(ctx, cx + 5, topY + 13, 2, 1, '#fda4af');
-
-    // Expressive 3x4 Chibi Anime Eyes!
-    // Left eye
-    px(ctx, cx - 6, topY + 9, 4, 1, INK);           // upper lash
-    px(ctx, cx - 5, topY + 10, 3, 3, pal.eyes);    // iris
-    px(ctx, cx - 5, topY + 12, 3, 1, shadeHex(pal.eyes, 45)); // lower iris glow
-    px(ctx, cx - 5, topY + 10, 1, 1, '#ffffff');   // catchlight
-    // Right eye
-    px(ctx, cx + 2, topY + 9, 4, 1, INK);
-    px(ctx, cx + 2, topY + 10, 3, 3, pal.eyes);
-    px(ctx, cx + 2, topY + 12, 3, 1, shadeHex(pal.eyes, 45));
-    px(ctx, cx + 2, topY + 10, 1, 1, '#ffffff');
-
-    // Hair cap + layered bangs + specular hair shine band!
-    px(ctx, cx - 9, topY, 18, 6, pal.hair);
-    px(ctx, cx - 7, topY - 1, 14, 2, pal.hair);
-    px(ctx, cx - 7, topY + 1, 14, 2, hairHi); // glossy anime hair highlight!
-    // Side hair locks framing face
-    px(ctx, cx - 9, topY + 5, 2, 9, pal.hair);
-    px(ctx, cx + 7, topY + 5, 2, 9, pal.hair);
-    // Textured bangs
-    px(ctx, cx - 6, topY + 5, 3, 3, pal.hair);
-    px(ctx, cx - 1, topY + 5, 3, 4, pal.hair);
-    px(ctx, cx + 4, topY + 5, 3, 3, pal.hair);
-
-    // Race features on head (ears, horns, halo)
-    drawRaceHead(ctx, cx, topY, pal.race, pal);
-
-    // Optional Crown / Tricorne Hat
-    if (pal.crown) {
-      px(ctx, cx - 6, topY - 5, 12, 4, INK);
-      px(ctx, cx - 5, topY - 4, 10, 2, '#fbbf24');
-      px(ctx, cx - 5, topY - 7, 2, 3, '#fde047');
-      px(ctx, cx - 1, topY - 8, 2, 4, '#ffffff');
-      px(ctx, cx + 3, topY - 7, 2, 3, '#fde047');
-    } else if (pal.hat === 'tricorne') {
-      px(ctx, cx - 13, topY - 2, 26, 4, INK);
-      px(ctx, cx - 12, topY - 1, 24, 2, '#1e293b');
-      px(ctx, cx - 8, topY - 6, 16, 5, INK);
-      px(ctx, cx - 7, topY - 5, 14, 4, '#272f3d');
-      px(ctx, cx - 7, topY - 2, 14, 1, pal.trim);
-    }
-  }
-
-  // Subtle Originium infection glint on Infected characters
-  if (card.infected === '感染者') {
-    px(ctx, bx - 1, 37, 3, 3, INK);
-    px(ctx, bx, 38, 2, 2, '#f59e0b');
-    px(ctx, bx, 37, 1, 1, '#fef08a');
-  }
-
-  // Weapon / prop
-  if (pal.weapon) drawWeapon(ctx, cx, pal.weapon, pal);
+  paintFrontGlow(ctx, race, pal.weapon, c);
 }
 
-function resolvePalette(card, rng) {
-  const override = CANON_SPRITES[card.name];
-  if (override) return override;
+const PROFESSION_WEAPON = {
+  '先锋': 'spear', '近卫': 'blade', '重装': 'shield', '狙击': 'gun',
+  '术师': 'staff', '医疗': 'staff', '辅助': 'orb', '特种': 'blade',
+};
 
+function resolvePalette(card, rng) {
   const [coat, inner, trim] = pick(rng, COAT_SETS);
-  const hair = pick(rng, HAIR_COLORS);
-  const skin = pick(rng, SKINS);
-  const eyes = pick(rng, ['#38bdf8', '#f59e0b', '#f43f5e', '#10b981', '#a855f7', '#64748b']);
-  const profWeapon = {
-    '先锋': 'spear', '近卫': 'blade', '重装': 'shield', '狙击': 'gun',
-    '术师': 'staff', '医疗': 'staff', '辅助': 'orb', '特种': 'blade',
-  };
+  const rarityHigh = card.rarity === 'UR' || card.rarity === 'SSR';
+  let weapon = PROFESSION_WEAPON[card.profession] || (card.kind === 'npc' && card.star >= 5 ? 'orb' : null);
+  if (weapon === 'blade' && rarityHigh && rng() < 0.4) weapon = 'flameblade';
+  if (weapon === 'staff' && rng() < 0.2) weapon = 'ice';
+  if (weapon === 'gun' && rarityHigh && rng() < 0.3) weapon = 'cannon';
+  const extra = rng();
   return {
-    hair, coat, inner, trim, skin, eyes,
+    hair: pick(rng, HAIR_COLORS),
+    coat, inner, trim,
+    skin: pick(rng, SKINS),
+    eyes: pick(rng, ['#38bdf8', '#f59e0b', '#f43f5e', '#10b981', '#a855f7', '#64748b']),
     race: card.race || '泰拉住民',
-    weapon: profWeapon[card.profession] || (card.kind === 'npc' && card.star >= 5 ? 'orb' : null),
-    cape: card.rarity === 'UR' || card.rarity === 'SSR' ? shadeHex(coat, -14) : null,
-    scarf: rng() < 0.25 ? trim : null,
+    weapon,
+    hooded: card.name === '博士',
+    cape: rarityHigh ? shadeHex(coat, -14) : null,
+    scarf: extra < 0.22 ? trim : null,
+    furCollar: extra >= 0.22 && extra < 0.32 ? '#e2e8f0' : null,
+    hat: card.region === '阿戈尔' && rng() < 0.35 ? 'tricorne' : null,
+    crown: card.rarity === 'UR' && card.kind === 'npc' && rng() < 0.3,
+    bulky: card.profession === '重装' && rng() < 0.5,
   };
 }
 
 export function getCardPixelPortrait(card) {
-  const cacheKey = `${card.key}:${card.id}:${card.rarity}:v2`;
+  const cacheKey = `${card.key}:${card.id}:${card.rarity}:v3`;
   if (portraitCache.has(cacheKey)) return portraitCache.get(cacheKey);
 
   const canvas = document.createElement('canvas');
@@ -572,7 +821,7 @@ export function getCardPixelPortrait(card) {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
 
-  const rng = createSeededPRNG(`PX2:${card.key}:${card.id}:${card.name}`);
+  const rng = createSeededPRNG(`PX3:${card.key}:${card.id}:${card.name}`);
   const pal = resolvePalette(card, rng);
 
   drawBackground(ctx, card, rng);

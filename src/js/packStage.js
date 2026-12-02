@@ -527,7 +527,6 @@ export class PackStageController {
             </div>
 
             <div class="reveal-actions">
-              ${isMulti ? '<button class="stage-ghost-btn" id="revealAllBtn">全部翻开</button>' : ''}
               ${canNext1 ? `
                 <button class="next-pack-capsule" id="nextPackBtn">
                   <span class="np-star">${uiIcon('spark', 'prts-ico')}</span>
@@ -847,7 +846,6 @@ export class PackStageController {
       });
     });
 
-    this.root.querySelector('#revealAllBtn')?.addEventListener('click', () => this.revealAllCards());
     this.root.querySelector('#closeStageBtn')?.addEventListener('click', () => this.close());
     this.root.querySelector('#nextPackBtn')?.addEventListener('click', () => { sound.playClick(); this.onPullNext?.(1, false); });
     this.root.querySelector('#nextTenBtn')?.addEventListener('click', () => { sound.playClick(); this.onPullNext?.(10, false); });
@@ -879,7 +877,6 @@ export class PackStageController {
     }
 
     if (this.revealedSet.size === this.cards.length) {
-      this.root.querySelector('#revealAllBtn')?.classList.add('hidden');
       this.root.querySelector('#stageSkipBtn')?.classList.add('hidden');
     }
   }

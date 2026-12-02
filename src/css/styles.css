@@ -1249,19 +1249,24 @@ body.stage-open .chest-btn.ready {
 .css-chip em { font-style: normal; font-size: 9.5px; color: #94a3b8; white-space: nowrap; }
 .css-chip b { font-size: 12px; white-space: nowrap; }
 
-/* Phone ten-pull: 5x2 compact tiles (portrait + rarity + name); tap a revealed tile for the full archive */
+/* Phone ten-pull: 3-4-3 rows of compact tiles (portrait, rarity, name, score, grade bars);
+   tap a revealed tile for the full archive. 8-column grid, each tile spans 2; the 1st and 8th tile
+   start at column 2 so the outer rows of three sit centred under/over the row of four. */
 @media (max-width: 960px) {
-  .reveal-grid.multi-mode { grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-width: 520px; margin: 0 auto; }
-  .multi-mode .flip-card { height: auto; aspect-ratio: 0.64; }
+  .reveal-grid.multi-mode { grid-template-columns: repeat(8, 1fr); gap: 8px 6px; width: 100%; max-width: 440px; margin: 0 auto; }
+  .multi-mode .flip-card { grid-column: span 2; height: auto; aspect-ratio: 0.56; }
+  .multi-mode .flip-card:nth-child(1), .multi-mode .flip-card:nth-child(8) { grid-column: 2 / span 2; }
   .multi-mode .card-face { border-radius: 8px; }
   .multi-mode .card-front { padding: 4px; gap: 3px; justify-content: flex-start; }
-  .multi-mode .card-score-bar, .multi-mode .card-bottom-hint,
+  .multi-mode .card-score-bar { justify-content: center; padding: 1px 4px; border-radius: 4px; }
+  .multi-mode .score-value { font-size: 11px; }
+  .multi-mode .score-label, .multi-mode .card-rank-right, .multi-mode .card-bottom-hint,
   .multi-mode .card-kind-tag, .multi-mode .card-en, .multi-mode .card-stars, .multi-mode .pixel-loc-tag,
   .multi-mode .card-back-tap { display: none; }
-  .multi-mode .card-pixel-frame { flex: 1; min-height: 0; }
+  .multi-mode .card-pixel-frame { flex: 1; min-height: 0; aspect-ratio: auto; } /* fill the tile; portrait is object-fit: cover */
   .multi-mode .rarity-pill { font-size: 8px; padding: 0 3px; }
   .multi-mode .new-badge { font-size: 7px; padding: 0 2px; }
-  .multi-mode .card-name { font-size: 10px; text-align: center; }
+  .multi-mode .card-name { font-size: 11px; text-align: center; }
   .multi-mode .card-name-row { justify-content: center; }
   .multi-mode .card-back-emblem { width: 22px; height: 22px; }
   /* six grade bars, coloured by grade (colour comes from .grade-* on .mini-exam) */

@@ -154,7 +154,7 @@ export const PACKS = [
     accent: '#22d3ee',
     secondary: '#f59e0b',
     description: '罗德岛标准干员通行认证盲盒。遵循博士等级权重（Lv1 → Lv100+），可寻访 10 亿泰拉住民、438 名实装干员与 655 名剧情 NPC。',
-    ruleNote: '自动恢复（上限 20 盒，每 20 秒 +1），每次升级免费送 +5 盒！',
+    ruleNote: '自动恢复（上限 20 盒，每 2 分钟 +1），每次升级免费送 +5 盒！',
     filterRegion: null,
     mode: 'standard',
   },
@@ -380,10 +380,241 @@ export const PACKS = [
     filterRegion: null,
     mode: 'npc',
   },
+  {
+    id: 'infected',
+    name: '感染者·源石档案盒',
+    en: 'INFECTED ARCHIVE PASS',
+    subtitle: '矿石病感染者专项检索',
+    badge: '感染档案',
+    usesStamina: false,
+    costOrundum: 280,
+    costGold: 0,
+    theme: 'infected',
+    accent: '#f97316',
+    secondary: '#fbbf24',
+    description: '调取 PRTS 感染者医疗档案的橙晶认证盒，所有结果锁定为矿石病感染者。',
+    ruleNote: '状态筛选：感染者。',
+    filterRegion: null,
+    filterInfected: '感染者',
+    mode: 'infected',
+  },
+  {
+    id: 'uninfected',
+    name: '非感染者·净区通行盒',
+    en: 'UNINFECTED CLEAR PASS',
+    subtitle: '非感染者净区登记',
+    badge: '净区登记',
+    usesStamina: false,
+    costOrundum: 280,
+    costGold: 0,
+    theme: 'uninfected',
+    accent: '#2dd4bf',
+    secondary: '#e2e8f0',
+    description: '经净区检疫登记的青白认证盒，所有结果锁定为非感染者。',
+    ruleNote: '状态筛选：非感染者。',
+    filterRegion: null,
+    filterInfected: '非感染者',
+    mode: 'infected',
+  },
+  {
+    id: 'cautus',
+    name: '卡特斯·长耳认证盒',
+    en: 'CAUTUS KIN PASS',
+    subtitle: '卡特斯族裔专项',
+    badge: '族裔认证',
+    usesStamina: false,
+    costOrundum: 280,
+    costGold: 0,
+    theme: 'cautus',
+    accent: '#f9a8d4',
+    secondary: '#fb7185',
+    description: '长耳卡特斯族裔的粉白认证盒，所有结果锁定卡特斯。',
+    ruleNote: '族裔筛选：卡特斯。',
+    filterRegion: null,
+    filterRace: ['卡特斯'],
+    mode: 'race',
+  },
+  {
+    id: 'feline',
+    name: '菲林·猫影认证盒',
+    en: 'FELINE KIN PASS',
+    subtitle: '菲林族裔专项',
+    badge: '族裔认证',
+    usesStamina: false,
+    costOrundum: 280,
+    costGold: 0,
+    theme: 'feline',
+    accent: '#a78bfa',
+    secondary: '#f0abfc',
+    description: '菲林族裔的暮紫认证盒，所有结果锁定菲林。',
+    ruleNote: '族裔筛选：菲林。',
+    filterRegion: null,
+    filterRace: ['菲林'],
+    mode: 'race',
+  },
+  {
+    id: 'sarkaz',
+    name: '萨卡兹·角裔认证盒',
+    en: 'SARKAZ KIN PASS',
+    subtitle: '萨卡兹及血魔 · 巫妖 · 温迪戈',
+    badge: '族裔认证',
+    usesStamina: false,
+    costOrundum: 280,
+    costGold: 0,
+    theme: 'sarkaz',
+    accent: '#f43f5e',
+    secondary: '#a855f7',
+    description: '萨卡兹诸族裔的血色认证盒，含血魔、巫妖、温迪戈等分支。',
+    ruleNote: '族裔筛选：萨卡兹（含各分支）。',
+    filterRegion: null,
+    filterRace: ['萨卡兹', '血魔', '巫妖', '温迪戈'],
+    mode: 'race',
+  },
+  {
+    id: 'liberi',
+    name: '黎博利·羽翼认证盒',
+    en: 'LIBERI KIN PASS',
+    subtitle: '黎博利族裔专项',
+    badge: '族裔认证',
+    usesStamina: false,
+    costOrundum: 280,
+    costGold: 0,
+    theme: 'liberi',
+    accent: '#7dd3fc',
+    secondary: '#e0f2fe',
+    description: '黎博利族裔的天青认证盒，所有结果锁定黎博利。',
+    ruleNote: '族裔筛选：黎博利。',
+    filterRegion: null,
+    filterRace: ['黎博利'],
+    mode: 'race',
+  },
+  {
+    id: 'draconic',
+    name: '龙裔·鳞角认证盒',
+    en: 'DRACONIC KIN PASS',
+    subtitle: '龙 · 德拉克 · 瓦伊凡 · 麒麟',
+    badge: '族裔认证',
+    usesStamina: false,
+    costOrundum: 280,
+    costGold: 0,
+    theme: 'draconic',
+    accent: '#fbbf24',
+    secondary: '#ef4444',
+    description: '龙裔诸族的鎏金认证盒，含龙、德拉克、瓦伊凡与麒麟。',
+    ruleNote: '族裔筛选：龙裔。',
+    filterRegion: null,
+    filterRace: ['龙', '德拉克', '瓦伊凡', '麒麟'],
+    mode: 'race',
+  },
+  {
+    id: 'aegirkin',
+    name: '阿戈尔·深海族裔盒',
+    en: 'AEGIR KIN PASS',
+    subtitle: '阿戈尔族裔专项',
+    badge: '族裔认证',
+    usesStamina: false,
+    costOrundum: 280,
+    costGold: 0,
+    theme: 'aegirkin',
+    accent: '#22d3ee',
+    secondary: '#818cf8',
+    description: '阿戈尔族裔的深海认证盒，所有结果锁定阿戈尔人。',
+    ruleNote: '族裔筛选：阿戈尔。',
+    filterRegion: null,
+    filterRace: ['阿戈尔'],
+    mode: 'race',
+  },
+  {
+    id: 'sankta',
+    name: '萨科塔·光环认证盒',
+    en: 'SANKTA KIN PASS',
+    subtitle: '萨科塔族裔专项',
+    badge: '族裔认证',
+    usesStamina: false,
+    costOrundum: 280,
+    costGold: 0,
+    theme: 'sankta',
+    accent: '#fde047',
+    secondary: '#f8fafc',
+    description: '萨科塔族裔的圣光认证盒，所有结果锁定萨科塔。',
+    ruleNote: '族裔筛选：萨科塔。',
+    filterRegion: null,
+    filterRace: ['萨科塔'],
+    mode: 'race',
+  },
+  {
+    id: 'canine',
+    name: '犬科·狼狐犬认证盒',
+    en: 'LUPO · VULPO · PERRO',
+    subtitle: '鲁珀 · 沃尔珀 · 佩洛',
+    badge: '族裔认证',
+    usesStamina: false,
+    costOrundum: 280,
+    costGold: 0,
+    theme: 'canine',
+    accent: '#fb923c',
+    secondary: '#fde68a',
+    description: '鲁珀、沃尔珀与佩洛族裔的琥珀认证盒。',
+    ruleNote: '族裔筛选：鲁珀 / 沃尔珀 / 佩洛。',
+    filterRegion: null,
+    filterRace: ['鲁珀', '沃尔珀', '佩洛'],
+    mode: 'race',
+  },
+  {
+    id: 'kuranta',
+    name: '库兰塔·骏足认证盒',
+    en: 'KURANTA KIN PASS',
+    subtitle: '库兰塔族裔专项',
+    badge: '族裔认证',
+    usesStamina: false,
+    costOrundum: 280,
+    costGold: 0,
+    theme: 'kuranta',
+    accent: '#4ade80',
+    secondary: '#fde047',
+    description: '库兰塔族裔的翠绿认证盒，所有结果锁定库兰塔。',
+    ruleNote: '族裔筛选：库兰塔。',
+    filterRegion: null,
+    filterRace: ['库兰塔'],
+    mode: 'race',
+  },
 ];
 
+// Packs whose pool still contains N get a rare variant: same pool and weights with N removed.
+// senior / gold / legend already exclude N, so they have none.
+const MODES_WITHOUT_RARE = ['senior', 'gold', 'legend'];
+const FILTERED_MODES = ['region', 'race', 'infected', 'codename'];
+export const RARE_PACKS = PACKS.filter((p) => !MODES_WITHOUT_RARE.includes(p.mode)).map((p) => ({
+  ...p,
+  id: `${p.id}_rare`,
+  baseId: p.id,
+  rare: true,
+  name: `${p.name} · 稀有`,
+  coverName: p.name, // the RARE sash already marks it on the cover; keeps the title plate from overflowing
+  subtitle: `稀有版 · 不含 N · ${p.subtitle}`,
+  badge: '稀有',
+  usesStamina: false,
+  costOrundum: Math.round((p.costOrundum * 2.5) / 10) * 10,
+  ruleNote: `稀有版：N 权重归零。${p.ruleNote}`,
+}));
+const ALL_PACKS = [...PACKS, ...RARE_PACKS];
+
 export function getPackById(id) {
-  return PACKS.find((p) => p.id === id) || PACKS[0];
+  return ALL_PACKS.find((p) => p.id === id) || PACKS[0];
+}
+
+export function getRarePackOf(baseId) {
+  return RARE_PACKS.find((p) => p.baseId === baseId) || null;
+}
+
+// Does `card` satisfy every filter the pack declares (region / race / infection / short codename)?
+// `ignoreName`: citizens never have <=2-char names; conformCitizenToPack shortens them afterwards.
+export function matchesPackFilter(card, pack, { ignoreName = false } = {}) {
+  if (pack.filterRegion && !pack.filterRegion.includes(card.region)) return false;
+  if (pack.filterRace && !pack.filterRace.some((r) => (card.race || '').includes(r))) return false;
+  if (pack.filterInfected && card.infected !== pack.filterInfected) return false;
+  if (!ignoreName && pack.mode === 'codename' && card.name.length > 2) return false;
+  return true;
 }
 
 // ============================================================
@@ -396,7 +627,12 @@ export function getPackById(id) {
  * Lv 100: [1000,  500,   100, 10, 1]  (total 1611)
  * Lv > 100: smoothly approaches long-term target [450, 320, 110, 16, 2.2]
  */
-export function getWeightsByLevel(level, packMode = 'standard') {
+export function getWeightsByLevel(level, packMode = 'standard', rare = false) {
+  const w = getModeWeights(level, packMode);
+  return rare ? [0, ...w.slice(1)] : w;
+}
+
+function getModeWeights(level, packMode) {
   const lv = Math.max(1, Math.floor(level || 1));
   const w1 = [40000, 10000, 400, 20, 1];
   const w100 = [1000, 500, 100, 10, 1];
@@ -427,15 +663,15 @@ export function getWeightsByLevel(level, packMode = 'standard') {
     // Historical Legends pack: excludes N, boosted SR/SSR/UR
     return [0, w[1] * 0.45, w[2] * 3.2, w[3] * 5.0, w[4] * 6.0];
   }
-  if (packMode === 'region' || packMode === 'npc' || packMode === 'codename') {
-    // Region, NPC & Codename packs get a slight high-tier lift over standard
+  if (['region', 'npc', 'codename', 'race', 'infected'].includes(packMode)) {
+    // Region, NPC, codename, race & infection packs get a slight high-tier lift over standard
     return [w[0] * 0.82, w[1] * 1.0, w[2] * 1.45, w[3] * 1.7, w[4] * 1.7];
   }
   return w;
 }
 
-export function getDropRateTable(level, packMode = 'standard') {
-  const weights = getWeightsByLevel(level, packMode);
+export function getDropRateTable(level, packMode = 'standard', rare = false) {
+  const weights = getWeightsByLevel(level, packMode, rare);
   const total = weights.reduce((s, v) => s + v, 0);
   return RARITY_ORDER.map((rarity, idx) => ({
     rarity,
@@ -545,6 +781,31 @@ const _K0_DATA = {
   t: ['预言家协议', '巴别塔恶灵'],
   b: 'PRTS 权限等级：8。罗德岛制药三大创始人之一，前文明存续计划核心个体。体测数据已由最高协议覆写，仅在极少数时间线观测到其直接介入寻访信号。',
 };
+
+function citizenBio(card) {
+  return `出生于${card.region}的${card.race}${card.infected === '感染者' ? '（矿石病感染者）' : ''}，现年 ${card.age} 岁，职业为${card.occupation}。心愿：${card.wish}。`;
+}
+
+// Rewrites a procedural citizen's region / race / infection so it satisfies the pack's filters,
+// keeping region and race consistent (a forced race moves the citizen to a region where it lives).
+function conformCitizenToPack(card, pack) {
+  if (pack.filterRace && !pack.filterRace.some((r) => card.race.includes(r))) {
+    card.race = pack.filterRace[0];
+    if (!pack.filterRegion) {
+      const homes = Object.keys(REGION_RACES).filter((reg) => REGION_RACES[reg].some((r) => r.includes(card.race)));
+      if (homes.length && !homes.includes(card.region)) card.region = homes[Math.floor(Math.random() * homes.length)];
+    }
+  }
+  if (pack.filterRegion && !pack.filterRegion.includes(card.region)) {
+    card.region = pack.filterRegion[Math.floor(Math.random() * pack.filterRegion.length)];
+  }
+  if (pack.filterInfected) card.infected = pack.filterInfected;
+  // short-codename pack: a citizen goes by the first two characters of their given name
+  if (pack.mode === 'codename' && card.name.length > 2) card.name = card.name.split('·')[0].slice(0, 2);
+  card.birthplace = card.region;
+  card.faction = `${card.region}民间登记`;
+  card.bio = citizenBio(card);
+}
 
 export class TerraSimulation {
   constructor(operators, npcs) {
@@ -864,7 +1125,7 @@ export class TerraSimulation {
     }
 
     // Stage 1: Roll rarity tier
-    const weights = getWeightsByLevel(level, pack.mode);
+    const weights = getWeightsByLevel(level, pack.mode, !!pack.rare);
     const tierIdx = weightedPickIndex(weights, Math.random());
     const targetRarity = RARITY_ORDER[tierIdx];
 
@@ -886,7 +1147,7 @@ export class TerraSimulation {
     } else if (pack.mode === 'senior') {
       opProb = targetRarity === 'UR' ? 0.66 : targetRarity === 'SSR' ? 0.64 : targetRarity === 'SR' ? 0.54 : 0.36;
       npcProb = targetRarity === 'UR' ? 0.28 : targetRarity === 'SSR' ? 0.28 : targetRarity === 'SR' ? 0.30 : 0.28;
-    } else if (pack.mode === 'region') {
+    } else if (['region', 'race', 'infected'].includes(pack.mode)) {
       opProb = targetRarity === 'UR' ? 0.62 : targetRarity === 'SSR' ? 0.58 : targetRarity === 'SR' ? 0.45 : targetRarity === 'R' ? 0.28 : 0.10;
       npcProb = targetRarity === 'UR' ? 0.32 : targetRarity === 'SSR' ? 0.32 : targetRarity === 'SR' ? 0.36 : targetRarity === 'R' ? 0.34 : 0.22;
     } else {
@@ -896,34 +1157,34 @@ export class TerraSimulation {
     }
 
     const r = Math.random();
-    const shortNameOnly = pack.mode === 'codename';
     if (r < opProb) {
-      const picked = this._pickCanonical('operator', targetRarity, pack.filterRegion, shortNameOnly);
+      const picked = this._pickCanonical('operator', targetRarity, pack);
       if (picked) return { ...picked.card };
     } else if (r < opProb + npcProb) {
-      const picked = this._pickCanonical('npc', targetRarity, pack.filterRegion, shortNameOnly);
+      const picked = this._pickCanonical('npc', targetRarity, pack);
       if (picked) return { ...picked.card };
     }
 
-    // Fallback or procedural ordinary Terra citizen matching targetRarity (+ optional region)
-    return this._sampleProceduralCitizen(targetRarity, pack.filterRegion);
+    // Fallback or procedural ordinary Terra citizen matching targetRarity and the pack's filters
+    return this._sampleProceduralCitizen(targetRarity, pack);
   }
 
-  _pickCanonical(kind, targetRarity, filterRegion, shortNameOnly = false) {
+  _pickCanonical(kind, targetRarity, pack) {
     const map = kind === 'operator' ? this.opsByRarity : this.npcsByRarity;
-    const matchFilter = (rec) => {
-      if (filterRegion && !filterRegion.includes(rec.card.region)) return false;
-      if (shortNameOnly && rec.card.name.length > 2) return false;
-      return true;
-    };
+    const matchFilter = (rec) => matchesPackFilter(rec.card, pack);
 
     // Try exact rarity first
     let pool = (map[targetRarity] || []).filter(matchFilter);
     if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
 
-    // If filter is narrow and exact rarity empty, try adjacent rarity
+    // Filtered packs (region / race / infection / codename) have small canonical pools, mostly high-tier;
+    // borrowing a neighbouring rarity would inflate their odds, so leave it to a citizen of the exact rarity.
+    if (FILTERED_MODES.includes(pack.mode)) return null;
+
+    // Otherwise, if the exact rarity is empty, try an adjacent rarity
     const idx = RARITY_ORDER.indexOf(targetRarity);
-    const searchOrder = [idx - 1, idx + 1, idx - 2, idx + 2].filter((i) => i >= 0 && i < RARITY_ORDER.length);
+    const minIdx = pack.rare ? 1 : 0; // rare packs never fall back to N
+    const searchOrder = [idx - 1, idx + 1, idx - 2, idx + 2].filter((i) => i >= minIdx && i < RARITY_ORDER.length);
     for (const ni of searchOrder) {
       pool = (map[RARITY_ORDER[ni]] || []).filter(matchFilter);
       if (pool.length) {
@@ -938,13 +1199,17 @@ export class TerraSimulation {
    * (using fast rejection sampling for N/R/SR, and deterministic high-tier ID synthesis for rare SSR/UR citizens
    * so the card's ID still deterministically reproduces an authentic citizen).
    */
-  _sampleProceduralCitizen(targetRarity, filterRegion) {
-    const maxTries = targetRarity === 'N' ? 40 : targetRarity === 'R' ? 90 : targetRarity === 'SR' ? 280 : 120;
+  _sampleProceduralCitizen(targetRarity, pack) {
+    const filtered = !!(pack.filterRegion || pack.filterRace || pack.filterInfected);
+    const baseTries = targetRarity === 'N' ? 40 : targetRarity === 'R' ? 90 : targetRarity === 'SR' ? 280 : 120;
+    // race filters can match only ~2-4% of citizens, so give filtered packs more rejection tries
+    const maxTries = filtered ? baseTries * 5 : baseTries;
     for (let i = 0; i < maxTries; i++) {
       const id = 1 + Math.floor(Math.random() * (POPULATION_SIZE - 1));
       if (this.canonicalById.has(id)) continue;
       const card = this.generatePersonById(id);
-      if (card.rarity === targetRarity && (!filterRegion || filterRegion.includes(card.region))) {
+      if (card.rarity === targetRarity && matchesPackFilter(card, pack, { ignoreName: true })) {
+        if (pack.mode === 'codename') conformCitizenToPack(card, pack);
         return card;
       }
     }
@@ -954,12 +1219,7 @@ export class TerraSimulation {
     let baseId = 1 + Math.floor(Math.random() * (POPULATION_SIZE - 1));
     while (this.canonicalById.has(baseId)) baseId = (baseId + 31) % (POPULATION_SIZE - 1) + 1;
     const card = this.generatePersonById(baseId);
-    if (filterRegion && !filterRegion.includes(card.region)) {
-      const region = filterRegion[Math.floor(Math.random() * filterRegion.length)];
-      card.region = region;
-      card.birthplace = region;
-      card.faction = `${region}民间登记`;
-    }
+    conformCitizenToPack(card, pack);
     const targetMin = RARITY_THRESHOLDS[targetRarity];
     const targetMax = targetRarity === 'UR' ? 169.5 : targetMin + 18.5;
     const targetScore = targetMin + 1.2 + Math.random() * (targetMax - targetMin - 2.0);

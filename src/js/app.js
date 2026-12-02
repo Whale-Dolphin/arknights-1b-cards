@@ -11,6 +11,7 @@ import {
   TerraSimulation,
   PACKS,
   getPackById,
+  getRarePackOf,
   getDropRateTable,
   R_REF_RANK,
   POPULATION_SIZE,
@@ -27,7 +28,6 @@ import {
   SUPPLY_COOLDOWN_MS,
   SAMPLE_COOLDOWN_MS,
   GRANT_COOLDOWN_MS,
-  REGION_PACK_IDS,
   MEDALS,
   LEVEL_MILESTONES,
   countUnclaimedLevelRewards,
@@ -39,6 +39,7 @@ import { getCardPixelPortrait } from './pixelArt.js';
 import { getPackCoverSvg, renderBox3DHtml, setBoxTearPose } from './packCovers.js';
 import { uiIcon, medalIcon } from './icons.js';
 import { buildRadarSvg } from './radar.js';
+import { THEMED_PACK_IDS, getShelf, claimShelfSlot, countUnclaimedShelf, msUntilShelfReset } from './shelf.js';
 
 let sim = null;
 let state = null;
@@ -147,7 +148,20 @@ function countTotalFreeReady() {
   if (now - (state.lastSupplyAt || 0) >= SUPPLY_COOLDOWN_MS) n += 1;
   if (now - (state.lastFreeSampleAt || 0) >= SAMPLE_COOLDOWN_MS) n += 1;
   if (now - (state.lastOrundumGrantAt || 0) >= GRANT_COOLDOWN_MS) n += 1;
+  n += countUnclaimedShelf(state, now);
   return n;
+}
+
+function formatCycleBadge(ms) {
+  return `${Math.round(ms / 60_000)} 分钟循环免费`;
+}
+
+// Home tray: every base pack, each followed by its rare variant when the player owns some
+function getTrayPacks() {
+  return PACKS.flatMap((p) => {
+    const rare = getRarePackOf(p.id);
+    return rare && (state.packInventory[rare.id] || 0) > 0 ? [p, rare] : [p];
+  });
 }
 
 function renderHeader() {
@@ -496,7 +510,7 @@ function renderTerminal() {
       <!-- 3D Perspective Tilted Collector Box Shelf (Mounted ONCE — never rebuilt on pack switch!) -->
       <div class="tray-perspective">
         <div class="pack-tray" id="packTray">
-          ${PACKS.map((p) => {
+          ${getTrayPacks().map((p) => {
             const stk = p.usesStamina ? state.stamina : (state.packInventory[p.id] || 0);
             return `
               <button class="tray-pack ${p.id === selectedPackId ? 'active' : ''}" data-pack="${p.id}" title="${p.name}">
@@ -520,8 +534,9 @@ function renderTerminal() {
 
   const switchPack = (delta) => {
     sound.playClick();
-    const curIdx = Math.max(0, PACKS.findIndex((p) => p.id === selectedPackId));
-    selectedPackId = PACKS[(curIdx + delta + PACKS.length) % PACKS.length].id;
+    const tray = getTrayPacks();
+    const curIdx = Math.max(0, tray.findIndex((p) => p.id === selectedPackId));
+    selectedPackId = tray[(curIdx + delta + tray.length) % tray.length].id;
     updateTerminalPack(true);
   };
 
@@ -717,7 +732,7 @@ function renderShop() {
     {
       id: 'free_supply',
       icon: 'energy',
-      badge: '45 秒循环免费',
+      badge: formatCycleBadge(SUPPLY_COOLDOWN_MS),
       title: 'PRTS 应急理智补给液',
       sub: '免费立刻 +8 标准通行盒 + 300 合成玉',
       priceText: supplyLeft > 0 ? formatCountdown(supplyLeft) : '免费领',
@@ -735,15 +750,15 @@ function renderShop() {
     {
       id: 'free_sample',
       icon: 'randomBox',
-      badge: '60 秒循环免费',
+      badge: formatCycleBadge(SAMPLE_COOLDOWN_MS),
       title: '免费主题盲盒 ×2',
-      sub: '免费随机发放 2 盒地区/资深/代号/NPC 主题盲盒',
+      sub: '免费随机发放 2 盒地区 / 族裔 / 感染档案 / 资深等主题盲盒',
       priceText: sampleLeft > 0 ? formatCountdown(sampleLeft) : '免费领',
       disabled: sampleLeft > 0,
       accent: '#7c3aed',
       action: () => {
         state.lastFreeSampleAt = Date.now();
-        const pool = [...REGION_PACK_IDS, 'senior', 'npc', 'codename', 'legend'];
+        const pool = THEMED_PACK_IDS;
         const p1 = pool[Math.floor(Math.random() * pool.length)];
         const p2 = pool[Math.floor(Math.random() * pool.length)];
         state.packInventory[p1] = (state.packInventory[p1] || 0) + 1;
@@ -756,7 +771,7 @@ function renderShop() {
     {
       id: 'free_orundum',
       icon: 'crystal',
-      badge: '90 秒循环免费',
+      badge: formatCycleBadge(GRANT_COOLDOWN_MS),
       title: '可露希尔免单津贴',
       sub: '免费领 +750 合成玉 + 2 高级凭证',
       priceText: grantLeft > 0 ? formatCountdown(grantLeft) : '免费领',
@@ -792,8 +807,31 @@ function renderShop() {
 
   const paidPacks = PACKS.filter((p) => !p.usesStamina);
 
+  const shelf = getShelf(state, now);
+
   $('#mainView').innerHTML = `
     <div class="subpage-stack">
+      <section class="paper-card">
+        <div class="pc-head">
+          <div>
+            <div class="pc-kicker">ROTATING SHELF</div>
+            <h2 class="pc-title">限时货架 · 免费领取</h2>
+          </div>
+          <span class="pc-sub">刷新 <strong id="shelfCountdown">${formatCountdown(msUntilShelfReset(now))}</strong></span>
+        </div>
+        <div class="shelf-grid">
+          ${shelf.map((slot) => `
+            <div class="shelf-slot ${slot.pack.rare ? 'is-rare' : ''} ${slot.packId === 'gold' ? 'is-gold' : ''} ${slot.claimed ? 'claimed' : ''}">
+              <div class="shelf-thumb">${getPackCoverSvg(slot.pack.theme, slot.pack, { idSuffix: 'sh_' + slot.idx, mini: true })}</div>
+              <div class="shelf-name">${slot.pack.name}</div>
+              <button class="sr-btn sm ${slot.claimed ? 'disabled' : 'hot'}" data-shelf-idx="${slot.idx}" ${slot.claimed ? 'disabled' : ''}>
+                ${slot.claimed ? '已领取' : `领取 ×${slot.qty}`}
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+
       <section class="paper-card">
         <div class="pc-head">
           <div>
@@ -864,18 +902,21 @@ function renderShop() {
           ${paidPacks.map((p) => {
             const inv = state.packInventory[p.id] || 0;
             const cost5 = Math.floor(p.costOrundum * 5 * 0.9);
+            const rare = getRarePackOf(p.id);
+            const rareInv = rare ? state.packInventory[rare.id] || 0 : 0;
             return `
               <div class="store-item">
                 <div class="store-thumb">${getPackCoverSvg(p.theme, p, { idSuffix: 'st_' + p.id, mini: true })}</div>
                 <div class="store-info">
                   <div class="store-head">
                     <strong>${p.name}</strong>
-                    <span class="store-inv">持有 ${inv}</span>
+                    <span class="store-inv">持有 ${inv}${rareInv ? ` · 稀有 ${rareInv}` : ''}</span>
                   </div>
                   <div class="sr-sub">${p.subtitle}</div>
                   <div class="store-btns">
                     <button class="sr-btn sm ${state.orundum < p.costOrundum ? 'disabled' : ''}" data-buy-pack="${p.id}" data-qty="1" data-cost="${p.costOrundum}" ${state.orundum < p.costOrundum ? 'disabled' : ''}>×1 (${p.costOrundum}玉)</button>
                     ${!p.singleOnly ? `<button class="sr-btn sm ${state.orundum < cost5 ? 'disabled' : ''}" data-buy-pack="${p.id}" data-qty="5" data-cost="${cost5}" ${state.orundum < cost5 ? 'disabled' : ''}>×5 九折 (${cost5}玉)</button>` : ''}
+                    ${rare ? `<button class="sr-btn sm rare-buy ${state.orundum < rare.costOrundum ? 'disabled' : ''}" data-buy-pack="${rare.id}" data-qty="1" data-cost="${rare.costOrundum}" ${state.orundum < rare.costOrundum ? 'disabled' : ''}>稀有版 ×1 (${rare.costOrundum}玉)</button>` : ''}
                   </div>
                 </div>
               </div>
@@ -939,6 +980,18 @@ function renderShop() {
     showToast('+5 标准通行盒已到账！', 'success');
     renderHeader();
     renderShop();
+  });
+
+  document.querySelectorAll('[data-shelf-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const slot = claimShelfSlot(state, Number(btn.dataset.shelfIdx), Date.now());
+      if (!slot) return;
+      saveState(state);
+      sound.playRewardClaim();
+      showToast(`${slot.pack.name} ×${slot.qty} 已入库！`, 'success');
+      renderHeader();
+      renderShop();
+    });
   });
 
   document.querySelectorAll('[data-buy-pack]').forEach((btn) => {
@@ -1540,6 +1593,17 @@ async function boot() {
       renderHeader();
       if (activeTab === 'shop') {
         const now = Date.now();
+        const shelfEl = $('#shelfCountdown');
+        const shelfLeft = msUntilShelfReset(now);
+        // a new rotation started (the countdown wrapped around): rebuild the shelf
+        if (shelfEl?.dataset.prevLeft && Number(shelfEl.dataset.prevLeft) < shelfLeft) {
+          renderShop();
+          return;
+        }
+        if (shelfEl) {
+          shelfEl.textContent = formatCountdown(shelfLeft);
+          shelfEl.dataset.prevLeft = String(shelfLeft);
+        }
         const upd = (id, left) => {
           const btn = document.querySelector(`[data-free-id="${id}"]`);
           if (!btn) return;

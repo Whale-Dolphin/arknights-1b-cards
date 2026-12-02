@@ -708,7 +708,28 @@ body.stage-open .chest-btn.ready {
 .store-info { flex: 1; min-width: 0; }
 .store-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
 .store-inv { font-family: var(--font-mono); font-size: 10.5px; color: #34d399; font-weight: 700; }
-.store-btns { display: flex; gap: 6px; margin-top: 6px; }
+.store-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sr-btn.rare-buy:not(.disabled) { border-color: rgba(103, 232, 249, 0.6); color: #a5f3fc; }
+
+/* 15-minute rotating shelf: 3x2 grid of free packs */
+.shelf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.shelf-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px 8px;
+  border-radius: 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--card-border);
+  text-align: center;
+}
+.shelf-slot.is-rare { border-color: rgba(103, 232, 249, 0.55); background: linear-gradient(160deg, rgba(34, 211, 238, 0.12), rgba(167, 139, 250, 0.1)), var(--bg-2); }
+.shelf-slot.is-gold { border-color: rgba(251, 191, 36, 0.7); background: linear-gradient(160deg, rgba(251, 191, 36, 0.16), transparent), var(--bg-2); }
+.shelf-slot.claimed { opacity: 0.45; }
+.shelf-thumb { width: 54px; height: 76px; }
+.shelf-name { font-size: 11px; font-weight: 700; line-height: 1.3; min-height: 2.6em; display: grid; place-items: center; }
+.shelf-slot .sr-btn { width: 100%; }
 
 /* Segmented Tabs & Inputs */
 .seg-tabs { display: flex; gap: 5px; margin-bottom: 10px; }

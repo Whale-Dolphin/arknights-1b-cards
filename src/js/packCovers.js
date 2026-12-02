@@ -261,6 +261,203 @@ const BOX_SPECS = {
       </g>
     `,
   },
+
+  infected: {
+    body: ['#4a2410', '#26140a', '#120a06'],
+    spine: '#1f1007',
+    lidTop: '#5a2d12',
+    accent: '#f97316',
+    sec: '#fbbf24',
+    code: 'INF-15',
+    en: 'INFECTED ARCHIVE',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_infected)" opacity="0.6"/>
+      <polygon points="115,62 130,110 115,150 100,110" fill="#fb923c" stroke="#fde68a" stroke-width="1.6"/>
+      <polygon points="115,62 130,110 115,104" fill="#fed7aa" opacity="0.8"/>
+      <polygon points="86,96 98,128 86,154 74,128" fill="#ea580c" stroke="#fdba74" stroke-width="1.4"/>
+      <polygon points="146,90 160,124 146,152 132,124" fill="#f59e0b" stroke="#fde68a" stroke-width="1.4"/>
+      <path d="M62 158 L168 158" stroke="#fdba74" stroke-width="2" opacity="0.7"/>
+    `,
+  },
+  uninfected: {
+    body: ['#0f3b3a', '#0a2224', '#08141a'],
+    spine: '#071c1d',
+    lidTop: '#134e4a',
+    accent: '#2dd4bf',
+    sec: '#e2e8f0',
+    code: 'CLR-16',
+    en: 'UNINFECTED CLEAR',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_uninfected)" opacity="0.6"/>
+      <path d="M115 64 L156 80 L152 124 Q146 152 115 168 Q84 152 78 124 L74 80 Z" fill="rgba(6,32,32,0.85)" stroke="#5eead4" stroke-width="2.4"/>
+      <rect x="108" y="92" width="14" height="46" rx="2" fill="#f0fdfa"/>
+      <rect x="92" y="108" width="46" height="14" rx="2" fill="#f0fdfa"/>
+    `,
+  },
+  cautus: {
+    body: ['#4a2236', '#26131f', '#140a12'],
+    spine: '#1f0e18',
+    lidTop: '#5c2a44',
+    accent: '#f9a8d4',
+    sec: '#fb7185',
+    code: 'CTS-17',
+    en: 'CAUTUS KIN',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_cautus)" opacity="0.6"/>
+      <path d="M98 108 Q86 66 96 54 Q108 62 106 108 Z" fill="#fdf2f8" stroke="#f9a8d4" stroke-width="2"/>
+      <path d="M132 108 Q144 66 134 54 Q122 62 124 108 Z" fill="#fdf2f8" stroke="#f9a8d4" stroke-width="2"/>
+      <path d="M99 100 Q93 74 97 64" stroke="#fb7185" stroke-width="3" fill="none"/>
+      <path d="M131 100 Q137 74 133 64" stroke="#fb7185" stroke-width="3" fill="none"/>
+      <circle cx="115" cy="132" r="28" fill="rgba(36,14,26,0.9)" stroke="#f9a8d4" stroke-width="2.2"/>
+    `,
+  },
+  feline: {
+    body: ['#2e1f4d', '#1a1230', '#0e0a1c'],
+    spine: '#140d26',
+    lidTop: '#3b2a63',
+    accent: '#a78bfa',
+    sec: '#f0abfc',
+    code: 'FEL-18',
+    en: 'FELINE KIN',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_feline)" opacity="0.6"/>
+      <path d="M78 136 L84 74 L110 100 L120 100 L146 74 L152 136 Q115 170 78 136 Z" fill="rgba(20,12,38,0.9)" stroke="#c4b5fd" stroke-width="2.4"/>
+      <path d="M88 88 L106 102" stroke="#f0abfc" stroke-width="2"/><path d="M142 88 L124 102" stroke="#f0abfc" stroke-width="2"/>
+      <ellipse cx="100" cy="122" rx="8" ry="10" fill="#fde047"/><rect x="99" y="114" width="2" height="16" fill="#1a1230"/>
+      <ellipse cx="130" cy="122" rx="8" ry="10" fill="#fde047"/><rect x="129" y="114" width="2" height="16" fill="#1a1230"/>
+    `,
+  },
+  sarkaz: {
+    body: ['#4d0f1f', '#260814', '#12040b'],
+    spine: '#1d0610',
+    lidTop: '#5e1427',
+    accent: '#f43f5e',
+    sec: '#a855f7',
+    code: 'SKZ-19',
+    en: 'SARKAZ KIN',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_sarkaz)" opacity="0.6"/>
+      <path d="M92 120 Q66 104 72 68 Q84 92 102 104 Z" fill="#1c0710" stroke="#fda4af" stroke-width="2.2"/>
+      <path d="M138 120 Q164 104 158 68 Q146 92 128 104 Z" fill="#1c0710" stroke="#fda4af" stroke-width="2.2"/>
+      <circle cx="115" cy="128" r="26" fill="rgba(30,6,16,0.9)" stroke="#f43f5e" stroke-width="2.2"/>
+      <path d="M103 126 L113 130 M127 126 L117 130" stroke="#f43f5e" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="115" cy="128" r="6" fill="#a855f7" opacity="0.8"/>
+    `,
+  },
+  liberi: {
+    body: ['#12324a', '#0b1e30', '#08121e'],
+    spine: '#091828',
+    lidTop: '#1b4566',
+    accent: '#7dd3fc',
+    sec: '#e0f2fe',
+    code: 'LIB-20',
+    en: 'LIBERI KIN',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_liberi)" opacity="0.6"/>
+      <path d="M113 118 Q86 112 62 86 Q90 92 112 104 Z" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.6"/>
+      <path d="M113 126 Q82 126 66 108 Q92 112 112 116 Z" fill="#bae6fd" stroke="#7dd3fc" stroke-width="1.4"/>
+      <path d="M117 118 Q144 112 168 86 Q140 92 118 104 Z" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.6"/>
+      <path d="M117 126 Q148 126 164 108 Q138 112 118 116 Z" fill="#bae6fd" stroke="#7dd3fc" stroke-width="1.4"/>
+      <polygon points="115,98 124,124 115,152 106,124" fill="#0b1e30" stroke="#e0f2fe" stroke-width="2"/>
+    `,
+  },
+  draconic: {
+    body: ['#4a3108', '#291a06', '#140c04'],
+    spine: '#1f1404',
+    lidTop: '#5c3d0c',
+    accent: '#fbbf24',
+    sec: '#ef4444',
+    code: 'DRC-21',
+    en: 'DRACONIC KIN',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_draconic)" opacity="0.6"/>
+      <path d="M96 106 Q82 84 88 60 Q100 82 106 100 Z" fill="#fde68a" stroke="#fbbf24" stroke-width="2"/>
+      <path d="M134 106 Q148 84 142 60 Q130 82 124 100 Z" fill="#fde68a" stroke="#fbbf24" stroke-width="2"/>
+      <ellipse cx="115" cy="130" rx="34" ry="24" fill="rgba(30,18,4,0.9)" stroke="#fbbf24" stroke-width="2.2"/>
+      <ellipse cx="115" cy="130" rx="16" ry="12" fill="#ef4444"/>
+      <ellipse cx="115" cy="130" rx="3" ry="11" fill="#1a0f03"/>
+      <path d="M84 150 Q92 158 100 150 Q108 158 115 150 Q122 158 130 150 Q138 158 146 150" stroke="#fbbf24" stroke-width="1.6" fill="none" opacity="0.7"/>
+    `,
+  },
+  aegirkin: {
+    body: ['#0b2b4a', '#081a30', '#050e1e'],
+    spine: '#061528',
+    lidTop: '#103b63',
+    accent: '#22d3ee',
+    sec: '#818cf8',
+    code: 'AEK-22',
+    en: 'AEGIR KIN',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_aegirkin)" opacity="0.6"/>
+      <path d="M115 62 Q136 92 136 118 Q136 146 115 160 Q94 146 94 118 Q94 92 115 62 Z" fill="rgba(6,22,40,0.88)" stroke="#67e8f9" stroke-width="2.2"/>
+      <path d="M115 76 L115 150" stroke="#a5f3fc" stroke-width="1.6"/>
+      <path d="M104 98 L115 108 L126 98 M102 118 L115 128 L128 118 M104 138 L115 146 L126 138" stroke="#818cf8" stroke-width="2" fill="none"/>
+      <circle cx="146" cy="84" r="4" fill="none" stroke="#a5f3fc" stroke-width="1.4"/><circle cx="154" cy="70" r="2.5" fill="none" stroke="#a5f3fc" stroke-width="1.2"/>
+    `,
+  },
+  sankta: {
+    body: ['#4a3d10', '#2a220a', '#151106'],
+    spine: '#1f1a06',
+    lidTop: '#5c4c14',
+    accent: '#fde047',
+    sec: '#f8fafc',
+    code: 'SNK-23',
+    en: 'SANKTA KIN',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_sankta)" opacity="0.6"/>
+      <ellipse cx="115" cy="80" rx="32" ry="9" fill="none" stroke="#fde047" stroke-width="4"/>
+      <ellipse cx="115" cy="80" rx="32" ry="9" fill="none" stroke="#ffffff" stroke-width="1.2"/>
+      <path d="M112 116 Q90 112 72 96 Q94 100 112 106 Z" fill="#f8fafc" opacity="0.9"/>
+      <path d="M118 116 Q140 112 158 96 Q136 100 118 106 Z" fill="#f8fafc" opacity="0.9"/>
+      <circle cx="115" cy="126" r="20" fill="rgba(36,30,8,0.9)" stroke="#fde047" stroke-width="2.2"/>
+      <path d="M115 112 L115 140 M103 124 L127 124" stroke="#fef9c3" stroke-width="3" stroke-linecap="round"/>
+    `,
+  },
+  canine: {
+    body: ['#4a2a10', '#29170a', '#140c06'],
+    spine: '#1f1207',
+    lidTop: '#5c3414',
+    accent: '#fb923c',
+    sec: '#fde68a',
+    code: 'CAN-24',
+    en: 'LUPO VULPO PERRO',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_canine)" opacity="0.6"/>
+      <path d="M90 104 L84 66 L106 92 Z" fill="#fed7aa" stroke="#fb923c" stroke-width="2"/>
+      <path d="M140 104 L146 66 L124 92 Z" fill="#fed7aa" stroke="#fb923c" stroke-width="2"/>
+      <ellipse cx="115" cy="136" rx="17" ry="14" fill="#fb923c" stroke="#fde68a" stroke-width="1.6"/>
+      <ellipse cx="93" cy="112" rx="7" ry="9" fill="#fb923c" stroke="#fde68a" stroke-width="1.4"/>
+      <ellipse cx="108" cy="102" rx="7" ry="9" fill="#fb923c" stroke="#fde68a" stroke-width="1.4"/>
+      <ellipse cx="122" cy="102" rx="7" ry="9" fill="#fb923c" stroke="#fde68a" stroke-width="1.4"/>
+      <ellipse cx="137" cy="112" rx="7" ry="9" fill="#fb923c" stroke="#fde68a" stroke-width="1.4"/>
+    `,
+  },
+  kuranta: {
+    body: ['#14381f', '#0b2114', '#06120a'],
+    spine: '#081a0e',
+    lidTop: '#1a4a28',
+    accent: '#4ade80',
+    sec: '#fde047',
+    code: 'KRT-25',
+    en: 'KURANTA KIN',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_kuranta)" opacity="0.6"/>
+      <path d="M82 72 Q78 132 96 160 L110 156 Q96 128 100 84 L130 84 Q134 128 120 156 L134 160 Q152 132 148 72 Q115 60 82 72 Z" fill="rgba(8,30,16,0.9)" stroke="#86efac" stroke-width="2.2"/>
+      <circle cx="92" cy="96" r="3" fill="#fde047"/><circle cx="90" cy="120" r="3" fill="#fde047"/><circle cx="96" cy="142" r="3" fill="#fde047"/>
+      <circle cx="138" cy="96" r="3" fill="#fde047"/><circle cx="140" cy="120" r="3" fill="#fde047"/><circle cx="134" cy="142" r="3" fill="#fde047"/>
+    `,
+  },
 };
 
 const TIER_CHIPS = {
@@ -280,9 +477,10 @@ export function getPackCoverSvg(theme, pack = null, options = {}) {
   const uid = `${theme}_${options.idSuffix || 'm'}`;
   const mini = !!options.mini;
   const countBadgeText = options.countBadge || '1 枚入';
-  const titleText = pack ? pack.name : '';
+  const titleText = pack ? pack.coverName || pack.name : '';
 
-  const chips = spec.tiers;
+  const rare = !!pack?.rare;
+  const chips = rare ? spec.tiers.filter((t) => t !== 'N') : spec.tiers;
   const gap = 4;
   const totalW = chips.reduce((s, t) => s + TIER_CHIPS[t].w, 0) + gap * (chips.length - 1);
   let cx = (230 - totalW) / 2;
@@ -308,6 +506,14 @@ export function getPackCoverSvg(theme, pack = null, options = {}) {
           <stop offset="55%" stop-color="${spec.body[1]}"/>
           <stop offset="100%" stop-color="${spec.body[2]}"/>
         </linearGradient>
+        ${rare ? `
+          <linearGradient id="rareFrame_${uid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#e2e8f0"/>
+            <stop offset="35%" stop-color="#67e8f9"/>
+            <stop offset="65%" stop-color="#c4b5fd"/>
+            <stop offset="100%" stop-color="#f8fafc"/>
+          </linearGradient>
+        ` : ''}
         <radialGradient id="wGlow_${uid}" cx="50%" cy="50%" r="50%">
           <stop offset="0%" stop-color="${spec.accent}" stop-opacity="0.9"/>
           <stop offset="100%" stop-color="${spec.accent}" stop-opacity="0"/>
@@ -360,6 +566,14 @@ export function getPackCoverSvg(theme, pack = null, options = {}) {
         <rect x="12" y="218" width="206" height="58" rx="6" fill="rgba(7,11,20,0.85)"/>
         <text x="115" y="255" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="900" font-family="sans-serif">${titleText.slice(0, 5)}</text>
       `}
+      ${rare ? `
+        <!-- Rare variant: silver-holo frame + RARE sash (no N chip above) -->
+        <rect x="3" y="3" width="224" height="304" rx="6" fill="none" stroke="url(#rareFrame_${uid})" stroke-width="5"/>
+        <g transform="rotate(-38 40 40)">
+          <rect x="-20" y="30" width="130" height="${mini ? 26 : 18}" fill="url(#rareFrame_${uid})"/>
+          <text x="45" y="${mini ? 49 : 43}" text-anchor="middle" fill="#0b1220" font-size="${mini ? 18 : 11}" font-weight="900" letter-spacing="2" font-family="sans-serif">${mini ? '稀有' : 'RARE'}</text>
+        </g>
+      ` : ''}
     </svg>
   `;
 }

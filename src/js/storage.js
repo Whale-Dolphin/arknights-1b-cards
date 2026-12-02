@@ -9,10 +9,10 @@ import { fnv1a32 } from './prng.js';
 const STORAGE_KEY = 'arknights_1b_prts_save_v1';
 
 export const STAMINA_MAX = 20;
-export const STAMINA_REGEN_MS = 20_000; // 1 standard pack every 20 seconds for smooth continuous pulling!
-export const SUPPLY_COOLDOWN_MS = 45_000; // PRTS emergency sanity supply every 45s
-export const SAMPLE_COOLDOWN_MS = 60_000; // Free random themed packs every 60s
-export const GRANT_COOLDOWN_MS = 90_000; // Closure free Orundum allowance every 90s
+export const STAMINA_REGEN_MS = 120_000; // 1 standard pack every 2 minutes
+export const SUPPLY_COOLDOWN_MS = 5 * 60_000; // PRTS emergency supply
+export const SAMPLE_COOLDOWN_MS = 10 * 60_000; // free random themed packs
+export const GRANT_COOLDOWN_MS = 15 * 60_000; // Closure's free Orundum allowance
 
 export const REGION_PACK_IDS = ['yan', 'kazdel', 'kazimierz', 'aegir', 'ursus', 'victoria', 'columbia', 'siracusa'];
 

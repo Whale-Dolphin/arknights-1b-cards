@@ -452,8 +452,9 @@ export class PackStageController {
         if (!this.opened) this.autoTearStrip();
         else if (this.revealedSet.size < this.cards.length) this.revealAllCards();
         else if (this.canNext1) this.onPullNext?.(this.cards.length, false);
-      } else if (e.code === 'Escape' && this.revealShown) {
-        this._revealRestOr(() => this.close());
+      } else if (e.code === 'Escape') {
+        if (this.revealShown) this._revealRestOr(() => this.close());
+        else if (!this.opened) this.close();
       }
     };
     window.addEventListener('keydown', this._keyHandler);
@@ -494,7 +495,10 @@ export class PackStageController {
             <span class="stage-tag">${pack.en}</span>
             <span class="stage-title">${pack.name}${isMulti ? ' · 十连' : ''}</span>
           </div>
-          <button class="stage-ghost-btn" id="stageSkipBtn">跳过</button>
+          <div class="stage-top-actions">
+            <button class="stage-ghost-btn" id="stageSkipBtn">跳过</button>
+            <button class="stage-ghost-btn" id="stageBackBtn">返回</button>
+          </div>
         </div>
 
         <div class="bag-phase" id="bagPhase">
@@ -630,6 +634,8 @@ export class PackStageController {
       if (!this.opened) this._triggerOpen(true);
       else this.revealAllCards();
     });
+    // Leaving mid-tear: the pull is already paid and recorded, so the cards stay in the archive.
+    this.root.querySelector('#stageBackBtn').addEventListener('click', () => this.close());
   }
 
   _setProgress(p) {
@@ -654,7 +660,7 @@ export class PackStageController {
   autoTearStrip(stepSize = 0.035) {
     if (this.opened) return;
     const step = () => {
-      if (this.opened) return;
+      if (this.opened || !this.root.classList.contains('active')) return;
       this._setProgress(this.progress + stepSize);
       if (!this.opened) requestAnimationFrame(step);
     };
@@ -720,6 +726,7 @@ export class PackStageController {
       this.root.querySelector('#bagPhase')?.classList.add('hidden');
       this.root.querySelector('#revealPhase')?.classList.remove('hidden');
       this.revealShown = true;
+      this.root.querySelector('#stageBackBtn')?.classList.add('hidden');
       const skipBtn = this.root.querySelector('#stageSkipBtn');
       if (this.cards.length > 1) skipBtn.textContent = '全部翻开';
       else skipBtn.classList.add('hidden');

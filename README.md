@@ -22,8 +22,9 @@ python3 scripts/serve_nocache.py
   - 标准通行盒（每 2 分钟自动恢复 1 盒）、资深干员·钴蓝密匣、高级资深·鎏金密匣（仅限单抽，保底 SSR+）、泰拉星辉传奇盒、8 个地区主题盒、短代号盒、剧情 NPC 盒、感染者 / 非感染者盒与 9 个族裔盒（筛选规则见 `src/js/sim.js` 的 `matchesPackFilter`）；
   - 除资深 / 高资 / 传奇外，每种盒都有**稀有版**（N 权重归零），可在商店购买或从限时货架领取；
   - Canvas 体积光柱与粒子特效（N 白 / R 蓝 / SR 紫 / SSR 橙金 / UR 七色彩光）。
-- **96×72 像素立绘与 16 种泰拉地区场景（[src/js/pixelArt.js](src/js/pixelArt.js)）**：
-  - 离线 Canvas 生成的 Q 版描边像素干员/住民立绘，带 LRU 缓存。
+- **精二立绘像素化干员立绘 + 96×72 像素立绘引擎（[src/js/pixelArt.js](src/js/pixelArt.js)、[scripts/build_operator_pixels.py](scripts/build_operator_pixels.py)）**：
+  - 438 位实装干员使用基于 PRTS 精二立绘（1–3★ 为初始立绘）离线像素化生成的 `160×120` 像素画立绘（`src/assets/operators/*.png`），搭配泰拉各地区复古像素背景与 1px 描边；
+  - 剧情 NPC、10 亿泰拉住民与密档角色由离线 Canvas 动态生成 Q 版描边像素小人，带 LRU 缓存。
 - **PRTS 移动端单屏界面与系统（[src/js/app.js](src/js/app.js)、[src/js/storage.js](src/js/storage.js)、[src/js/icons.js](src/js/icons.js)）**：
   - 居中手机竖屏比例（`max-width: 480px`），全站统一自定义 PRTS 战术 SVG 图标（零原生 emoji）；
   - 36 枚六边形蚀刻章、商店循环免费补给（5 / 10 / 15 分钟）、每 15 分钟刷新的 6 格免费限时货架（[src/js/shelf.js](src/js/shelf.js)）、10 档等级里程碑、悬浮/长按六维数学详情浮窗。
@@ -36,8 +37,10 @@ python3 scripts/serve_nocache.py
 ├── scripts/
 │   ├── serve_nocache.py        # 本地无缓存静态服务器 (port 8765)
 │   ├── build_dataset.py        # ArknightsGameData + PRTS NPC 数据同步脚本
+│   ├── build_operator_pixels.py # 438 位干员精二立绘离线像素化生成脚本
 │   └── probe_prts.py           # PRTS Wiki 页面结构探测脚本
 └── src/
+    ├── assets/operators/       # 438 张 160x120 精二像素画干员立绘 PNG
     ├── css/styles.css          # PRTS 暗色工业风样式、3D 盒体与动效
     ├── data/
     │   ├── operators.json      # 438 位实装干员数据

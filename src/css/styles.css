@@ -869,7 +869,7 @@ body.stage-open .chest-btn.ready {
    PIXEL-ART VIEWPORTS & COLLECTIBLE CARD DETAIL MODAL (HOVER / LONG-PRESS UX)
    ========================================================================== */
 
-.pixel-portrait { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; image-rendering: crisp-edges; }
+.pixel-portrait { display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: crisp-edges; image-rendering: pixelated; }
 .card-pixel-frame, .arch-pixel-frame, .detail-pixel-frame {
   position: relative;
   width: 100%;

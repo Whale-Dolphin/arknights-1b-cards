@@ -1,7 +1,9 @@
 /**
- * 96x72 pixel portraits: a region background plus an original chibi figure.
- * The figure is painted on a transparent layer and auto-outlined; its look (hair, outfit, ears,
- * horns, tail, weapon) is derived from the card's race, profession and rarity.
+ * Pixel portraits:
+ *  - Playable operators (438) use pre-rendered 160x120 pixel-art Elite 2 illustrations
+ *    (Elite 0/1 for 1*-3*) under src/assets/operators/<char_id>.png.
+ *  - Story NPCs, procedural Terra citizens, and the hidden anomaly render a 96x72
+ *    region background plus an original auto-outlined chibi figure on an offscreen canvas.
  */
 
 import { createSeededPRNG, pick } from './prng.js';
@@ -811,7 +813,9 @@ function resolvePalette(card, rng) {
   };
 }
 
-export function getCardPixelPortrait(card) {
+const OPERATOR_ART_BASE = new URL('../assets/operators/', import.meta.url).href;
+
+export function getCardProceduralPortrait(card) {
   const cacheKey = `${card.key}:${card.id}:${card.rarity}:v3`;
   if (portraitCache.has(cacheKey)) return portraitCache.get(cacheKey);
 
@@ -842,4 +846,11 @@ export function getCardPixelPortrait(card) {
   }
   portraitCache.set(cacheKey, url);
   return url;
+}
+
+export function getCardPixelPortrait(card) {
+  if (card?.kind === 'operator' && card.key && card.key.startsWith('char_')) {
+    return `${OPERATOR_ART_BASE}${card.key}.png`;
+  }
+  return getCardProceduralPortrait(card);
 }

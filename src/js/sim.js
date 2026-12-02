@@ -191,6 +191,7 @@ export const PACKS = [
     ruleNote: '仅限单盒开启 · 保底 SSR / UR 传奇档位（随等级提升 UR 彩光占比）。',
     filterRegion: null,
     singleOnly: true,
+    notForSale: true,
     mode: 'gold',
   },
   {

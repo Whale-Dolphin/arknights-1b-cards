@@ -73,4 +73,4 @@ python3 scripts/serve_nocache.py
 - **既有设计约束**：
   - 开盒/撕条阶段不要放文字横幅剧透稀有度（靠光色本身判断）；
   - 非 UR 卡盒撕口严禁出现误导性的彩虹色条，仅 UR 使用七色彩光；
-  - `高级资深·鎏金密匣`（`id: 'gold'`）保持 `singleOnly: true`，不提供十连与 5 连购。
+  - `高级资深·鎏金密匣`（`id: 'gold'`）保持 `singleOnly: true`、`notForSale: true`：不提供十连，也不能用合成玉购买，只从等级奖励、蚀刻章、黄票兑换和限时货架获得。

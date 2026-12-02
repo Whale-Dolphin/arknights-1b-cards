@@ -265,6 +265,14 @@ function renderHeader() {
 // Payment & Pull Execution
 // ============================================================
 
+function formatPackPrice(pack) {
+  return pack.notForSale ? '无库存 · 不出售' : `${pack.costOrundum} 合成玉/盒`;
+}
+
+function formatPilePrice(pack) {
+  return pack.notForSale ? '×0' : `${pack.costOrundum}玉`;
+}
+
 function checkPackAffordability(pack, count) {
   syncStamina(state);
   if (pack.usesStamina) {
@@ -285,6 +293,9 @@ function checkPackAffordability(pack, count) {
   const invCount = state.packInventory[pack.id] || 0;
   const useInv = Math.min(invCount, count);
   const needBuy = count - useInv;
+  if (pack.notForSale && needBuy > 0) {
+    return { ok: false, useStam: 0, useInv: 0, orundumCost: 0, label: '库存不足' };
+  }
   const orundumCost = needBuy * pack.costOrundum;
   return {
     ok: state.orundum >= orundumCost,
@@ -304,7 +315,9 @@ function rollPull(packId, count) {
   const actualCount = pack.singleOnly ? 1 : count;
   const check = checkPackAffordability(pack, actualCount);
   if (!check.ok) {
-    showToast('资源不足！点击右上角补给箱领取免费补给即可继续畅抽。', 'warn');
+    showToast(pack.notForSale
+      ? `${pack.name}不出售，可通过等级奖励、蚀刻章、黄票兑换和限时货架获得。`
+      : '资源不足！点击右上角补给箱领取免费补给即可继续畅抽。', 'warn');
     return null;
   }
 
@@ -362,7 +375,7 @@ function getHomePackMeta(pack) {
     ? (state.stamina >= STAMINA_MAX
       ? `标准通行盒已满 (${state.stamina}/${STAMINA_MAX}) · 按住撕带右拉直接开`
       : `恢复中 ${formatCountdown(remMs)} 后 +1`)
-    : `${pack.subtitle} · ${invCount > 0 ? `持有 ${invCount} 盒` : `${pack.costOrundum} 合成玉/盒`}`;
+    : `${pack.subtitle} · ${invCount > 0 ? `持有 ${invCount} 盒` : formatPackPrice(pack)}`;
   return { check1, check10, invCount, regenLine };
 }
 
@@ -411,7 +424,7 @@ function updateTerminalPack(scrollTray = true) {
   }
 
   const pileEl = $('#homePileCount');
-  const pileText = invCount > 0 ? `×${invCount}` : `${pack.costOrundum}玉`;
+  const pileText = invCount > 0 ? `×${invCount}` : formatPilePrice(pack);
   if (pileEl) pileEl.textContent = pileText;
   hdrCache.pileText = pileText;
 
@@ -490,7 +503,7 @@ function renderTerminal() {
               })}
             </div>
 
-            <div class="pile-count-pill" id="homePileCount">${invCount > 0 ? `×${invCount}` : `${pack.costOrundum}玉`}</div>
+            <div class="pile-count-pill" id="homePileCount">${invCount > 0 ? `×${invCount}` : formatPilePrice(pack)}</div>
           </div>
 
           <div class="pack-desk-shadow"></div>
@@ -528,7 +541,7 @@ function renderTerminal() {
 
   terminalMounted = true;
   hdrCache.regenText = regenLine;
-  hdrCache.pileText = invCount > 0 ? `×${invCount}` : `${pack.costOrundum}玉`;
+  hdrCache.pileText = invCount > 0 ? `×${invCount}` : formatPilePrice(pack);
 
   document.querySelector('#packTray .tray-pack.active')?.scrollIntoView({ behavior: 'instant', inline: 'center', block: 'nearest' });
 
@@ -914,7 +927,8 @@ function renderShop() {
                   </div>
                   <div class="sr-sub">${p.subtitle}</div>
                   <div class="store-btns">
-                    <button class="sr-btn sm ${state.orundum < p.costOrundum ? 'disabled' : ''}" data-buy-pack="${p.id}" data-qty="1" data-cost="${p.costOrundum}" ${state.orundum < p.costOrundum ? 'disabled' : ''}>×1 (${p.costOrundum}玉)</button>
+                    ${p.notForSale ? '<span class="sr-sub">不出售 · 见黄票兑换与限时货架</span>' : ''}
+                    ${p.notForSale ? '' : `<button class="sr-btn sm ${state.orundum < p.costOrundum ? 'disabled' : ''}" data-buy-pack="${p.id}" data-qty="1" data-cost="${p.costOrundum}" ${state.orundum < p.costOrundum ? 'disabled' : ''}>×1 (${p.costOrundum}玉)</button>`}
                     ${!p.singleOnly ? `<button class="sr-btn sm ${state.orundum < cost5 ? 'disabled' : ''}" data-buy-pack="${p.id}" data-qty="5" data-cost="${cost5}" ${state.orundum < cost5 ? 'disabled' : ''}>×5 九折 (${cost5}玉)</button>` : ''}
                     ${rare ? `<button class="sr-btn sm rare-buy ${state.orundum < rare.costOrundum ? 'disabled' : ''}" data-buy-pack="${rare.id}" data-qty="1" data-cost="${rare.costOrundum}" ${state.orundum < rare.costOrundum ? 'disabled' : ''}>稀有版 ×1 (${rare.costOrundum}玉)</button>` : ''}
                   </div>

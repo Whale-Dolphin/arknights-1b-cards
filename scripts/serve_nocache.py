@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Zero-cache local HTTP server so browser refreshes always load latest CSS/JS."""
+"""Zero-cache local HTTP server so browser refreshes always load latest CSS/JS.
+
+Serves the repository root (the parent of this scripts/ directory). Threaded with a deep
+listen backlog, because the page loads ~10 ES modules in parallel and a default
+socketserver resets some of those connections.
+"""
 import http.server
-import socketserver
-import os
+from functools import partial
+from pathlib import Path
 
 PORT = 8765
-ROOT = "/Users/whaledolphin/.gemini/antigravity/scratch/arknights-1b-cards"
+ROOT = Path(__file__).resolve().parent.parent
+
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=ROOT, **kwargs)
-
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         self.send_header("Pragma", "no-cache")
@@ -20,10 +23,12 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
-class ReuseServer(socketserver.TCPServer):
-    allow_reuse_address = True
 
 if __name__ == "__main__":
-    with ReuseServer(("", PORT), NoCacheHandler) as httpd:
-        print(f"No-cache PRTS server running on http://localhost:{PORT}/", flush=True)
+    http.server.ThreadingHTTPServer.allow_reuse_address = True
+    # default listen backlog (5) is smaller than the browser's burst of parallel module requests
+    http.server.ThreadingHTTPServer.request_queue_size = 64
+    handler = partial(NoCacheHandler, directory=str(ROOT))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler) as httpd:
+        print(f"No-cache PRTS server running on http://localhost:{PORT}/ (root: {ROOT})", flush=True)
         httpd.serve_forever()

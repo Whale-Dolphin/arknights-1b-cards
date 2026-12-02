@@ -52,7 +52,7 @@ function px(ctx, x, y, w, h, color) {
 // ============================================================
 
 function drawBackground(ctx, card, rng) {
-  const reg = card.region || '罗德岛';
+  const reg = card.kind === 'enemy' ? ENEMY_BACKDROP[card.enemy?.category] || '卡兹戴尔' : card.region || '罗德岛';
 
   if (card.rarity === 'EX' || card.kind === 'anomaly') {
     px(ctx, 0, 0, W, H, '#040812');
@@ -541,9 +541,10 @@ function paintHead(g, c, pal, look) {
     fillEllipse(g, 47.5, 25.2, 11.2, 10.6, c.coat);
     strokePath(g, ellipsePoints(47.2, 24.6, 9.8, 9.4, 16).slice(9, 14), 0.5, c.coatHi);
     fillEllipse(g, 48, 29.5, 8, 7, '#04060c');
-    g.fillStyle = '#0e7490';
+    const visor = pal.visor || '#22d3ee';
+    g.fillStyle = shadeHex(visor, -60);
     g.fillRect(42, 29, 13, 2);
-    g.fillStyle = '#67e8f9';
+    g.fillStyle = shadeHex(visor, 50);
     g.fillRect(43, 29, 4, 1);
     g.fillStyle = '#fef08a';
     g.fillRect(52, 30, 1, 1);
@@ -568,6 +569,15 @@ function paintHead(g, c, pal, look) {
   // eyes
   paintEye(g, 42, 29, pal.eyes, false, look);
   paintEye(g, 51, 29, pal.eyes, true, look);
+
+  if (pal.masked) {
+    fillPoly(g, [[40, 32], [56, 32], [55, 36], [48, 38.5], [41, 36]], '#2d333d');
+    fillEllipse(g, 45, 35, 1.6, 1.4, '#4b5563');
+    fillEllipse(g, 51, 35, 1.6, 1.4, '#4b5563');
+    g.fillStyle = '#6b7280';
+    g.fillRect(41, 32, 15, 1);
+    return;
+  }
 
   // mouth and blush
   g.fillStyle = shadeHex(c.skin, -80);
@@ -830,7 +840,9 @@ export function getCardProceduralPortrait(card) {
 
   drawBackground(ctx, card, rng);
 
-  if (pal.race === '机械' || card.infected === '机械体') {
+  if (card.kind === 'enemy') {
+    drawEnemy(ctx, card, rng);
+  } else if (pal.race === '机械' || card.infected === '机械体') {
     drawRobotChibi(ctx, pal);
   } else {
     drawChibiHumanoid(ctx, pal, card, rng);
@@ -853,4 +865,216 @@ export function getCardPixelPortrait(card) {
     return `${OPERATOR_ART_BASE}${card.key}.png`;
   }
   return getCardProceduralPortrait(card);
+}
+
+// ============================================================
+// Hostile units: original creature designs per PRTS enemy category; humanoid enemies reuse the
+// chibi renderer with hooded visors or gas masks.
+// ============================================================
+
+const ENEMY_BACKDROP = {
+  海怪: '阿戈尔', 化物: '炎国', 野生动物: '萨尔贡', 感染生物: '乌萨斯',
+  萨卡兹: '卡兹戴尔', 宿主: '卡兹戴尔', 其他: '维多利亚',
+  法术造物: '维多利亚', 源石造物: '哥伦比亚', 坍缩体: '卡兹戴尔',
+};
+
+const nameHas = (name, ...words) => words.some((w) => name.includes(w));
+
+// Body / accent colours from the variant words in the name.
+function variantTones(name, base, accent) {
+  if (nameHas(name, '酸液', '酸')) return { base: '#5b6b3a', accent: '#a3e635' };
+  if (nameHas(name, '高能', '爆', '狂暴', '暴')) return { base: '#6b2f2a', accent: '#ef4444' };
+  if (nameHas(name, '冰', '霜', '雪', '寒')) return { base: '#4b6a80', accent: '#7dd3fc' };
+  if (nameHas(name, '富营养')) return { base: '#7c5a8c', accent: '#f0abfc' };
+  return { base, accent };
+}
+
+function withOutline(ctx, paint) {
+  const layer = newLayer();
+  paint(layer.getContext('2d'));
+  outlineLayer(layer);
+  ctx.drawImage(layer, 0, 0);
+}
+
+function paintCrystal(g, x, y, h, color) {
+  fillPoly(g, [[x - 2.5, y], [x, y - h], [x + 2.5, y]], color);
+  strokePath(g, [[x - 0.6, y - 1], [x - 0.2, y - h + 2]], 0.5, shadeHex(color, 60));
+}
+
+function paintSlug(g, t) {
+  const dk = shadeHex(t.base, -30);
+  fillEllipse(g, 48, 54, 14, 6.5, t.base);
+  fillEllipse(g, 48, 57.5, 12, 2.6, dk);
+  for (const x of [40, 46, 52]) strokePath(g, [[x, 49], [x - 1, 56]], 0.5, dk);
+  strokePath(g, ellipsePoints(47, 53, 11.5, 5, 28).slice(16, 23), 0.5, shadeHex(t.base, 35));
+  fillEllipse(g, 61, 55, 5, 4.5, t.base);
+  strokePath(g, [[62, 51], [64, 46], [66, 45]], 0.5, dk);
+  strokePath(g, [[60, 51], [60, 46], [62, 44]], 0.5, dk);
+  dot(g, 63.5, 54, 0.9, '#fef08a');
+  paintCrystal(g, 43, 50, 8, t.accent);
+  paintCrystal(g, 51, 49, 10, t.accent);
+  paintCrystal(g, 57, 51, 5, shadeHex(t.accent, -20));
+}
+
+function paintQuadruped(g, t, horned) {
+  const dk = shadeHex(t.base, -30);
+  strokePath(g, [[36, 45], [31, 41], [29, 36]], 1.6, t.base, 0.8);
+  for (const [x0, x1] of [[39, 38], [43, 43], [50, 51], [54, 56]]) {
+    strokePath(g, [[x0, 49], [x1, 60]], 1.3, x0 === 43 || x0 === 50 ? dk : t.base);
+    dot(g, x1, 60.5, 1.1, dk);
+  }
+  fillEllipse(g, 46, 47, 11, 5.5, t.base);
+  fillEllipse(g, 46, 49.5, 9, 2.4, dk);
+  fillPoly(g, [[55, 39], [57, 32], [59.5, 38]], dk);
+  fillEllipse(g, 58, 42, 5.5, 4.5, t.base);
+  fillPoly(g, [[61, 40.5], [67, 42.5], [66.4, 46], [60, 46]], shadeHex(t.base, 18));
+  dot(g, 66.6, 43.4, 0.8, '#111318');
+  dot(g, 59.5, 41, 0.8, horned ? '#111318' : '#ef4444');
+  g.fillStyle = '#f1f5f9';
+  g.fillRect(62, 46, 1, 1);
+  g.fillRect(64, 46, 1, 1);
+  if (horned) {
+    strokePath(g, [[57, 38], [55, 32], [57, 28]], 1.1, '#e7dcc0', 0.5);
+  } else {
+    for (const x of [40, 45, 50]) paintCrystal(g, x, 43, 5, t.accent);
+  }
+}
+
+function paintCrab(g, t) {
+  const dk = shadeHex(t.base, -30);
+  for (const side of [-1, 1]) {
+    for (const k of [0, 1, 2]) {
+      strokePath(g, [[48 + side * (6 + k * 2), 53], [48 + side * (13 + k * 2), 56], [48 + side * (14 + k * 2), 61]], 0.8, dk);
+    }
+    strokePath(g, [[48 + side * 9, 48], [48 + side * 15, 42]], 1.2, t.base);
+    fillEllipse(g, 48 + side * 17, 39, 3.4, 2.7, t.base);
+    g.fillStyle = dk;
+    g.fillRect(Math.round(48 + side * 17 - 1), 40, 2, 1);
+    strokePath(g, [[48 + side * 3, 45], [48 + side * 4, 40]], 0.5, dk);
+    dot(g, 48 + side * 4, 39.5, 1, '#111318');
+  }
+  fillEllipse(g, 48, 50, 12, 6.5, t.base);
+  fillEllipse(g, 47, 48, 9, 3.4, shadeHex(t.base, 25));
+  for (const x of [43, 48, 53]) paintCrystal(g, x, 46, 4, t.accent);
+}
+
+function paintSeaHorror(g, t, rng) {
+  const dk = shadeHex(t.base, -32);
+  for (let i = 0; i < 5; i++) {
+    const x0 = 40 + i * 4;
+    const sway = (rng() - 0.5) * 6;
+    strokePath(g, [[x0, 44], [x0 - 2 + sway, 50], [x0 + sway, 55], [x0 - 2 + sway * 1.4, 61]], 1.7, i % 2 ? dk : t.base, 0.6);
+  }
+  fillEllipse(g, 48, 36, 10, 11, t.base);
+  fillEllipse(g, 48, 41, 8, 5, dk);
+  strokePath(g, ellipsePoints(47, 34, 8, 8.5, 28).slice(16, 23), 0.5, shadeHex(t.base, 35));
+  for (const [x, y] of [[44, 34], [52, 34], [48, 29]]) {
+    dot(g, x, y, 1.3, '#0f172a');
+    dot(g, x, y, 0.5, t.accent);
+  }
+}
+
+function paintGolem(g, t) {
+  const dk = shadeHex(t.base, -30);
+  const hi = shadeHex(t.base, 25);
+  g.fillStyle = dk;
+  g.fillRect(39, 50, 7, 11);
+  g.fillRect(50, 50, 7, 11);
+  fillPoly(g, [[31, 36], [38, 35], [38, 52], [30, 53]], dk);
+  fillPoly(g, [[65, 36], [58, 35], [58, 52], [66, 53]], dk);
+  fillPoly(g, [[38, 33], [58, 33], [61, 50], [35, 50]], t.base);
+  fillPoly(g, [[43, 23], [53, 23], [54, 33], [42, 33]], t.base);
+  g.fillStyle = hi;
+  g.fillRect(38, 33, 20, 1);
+  g.fillRect(43, 23, 10, 1);
+  g.fillStyle = t.accent;
+  g.fillRect(45, 27, 6, 2);
+  strokePath(g, [[41, 38], [45, 42], [44, 47]], 0.5, t.accent);
+  strokePath(g, [[55, 37], [52, 43]], 0.5, t.accent);
+  paintCrystal(g, 37, 35, 5, t.accent);
+}
+
+function paintInkSpirit(g, t) {
+  const ink = '#1c1917';
+  strokePath(g, [[48, 45], [43, 51], [48, 55], [54, 57]], 4, ink, 0.6);
+  strokePath(g, [[40, 38], [33, 42], [30, 47]], 1.8, ink, 0.5);
+  strokePath(g, [[56, 38], [63, 41], [66, 46]], 1.8, ink, 0.5);
+  fillEllipse(g, 48, 37, 10, 10, ink);
+  fillEllipse(g, 48, 35, 6.5, 5.5, '#f5f0e6');
+  strokePath(g, [[44, 34], [46.5, 35]], 0.5, t.accent);
+  strokePath(g, [[52, 34], [49.5, 35]], 0.5, t.accent);
+  dot(g, 48, 38.5, 0.9, t.accent);
+  strokePath(g, ellipsePoints(48, 36.5, 9, 9, 28).slice(17, 22), 0.5, '#44403c');
+}
+
+function drawEnemy(ctx, card, rng) {
+  const { category, status } = card.enemy || {};
+  const name = card.name;
+  const leader = status === '领袖';
+  fillEllipse(ctx, 48, 62.5, 14, 1.6, 'rgba(0,0,0,0.45)');
+
+  if (category === '感染生物' || category === '野生动物') {
+    const isWild = category === '野生动物';
+    const t = variantTones(name, isWild ? '#7a6a4f' : '#5a5560', isWild ? '#84cc16' : '#f59e0b');
+    withOutline(ctx, (g) => {
+      if (nameHas(name, '蟹', '壳')) paintCrab(g, t);
+      else if (nameHas(name, '虫')) paintSlug(g, t);
+      else paintQuadruped(g, t, isWild);
+    });
+  } else if (category === '海怪') {
+    const t = variantTones(name, '#8fb3b8', '#5eead4');
+    withOutline(ctx, (g) => paintSeaHorror(g, t, rng));
+  } else if (category === '化物') {
+    const t = { base: '#1c1917', accent: pick(rng, ['#dc2626', '#0d9488', '#d97706']) };
+    withOutline(ctx, (g) => paintInkSpirit(g, t));
+  } else if (category === '法术造物' || category === '源石造物' || category === '坍缩体') {
+    const base = category === '法术造物' ? '#78716c' : category === '源石造物' ? '#57534e' : '#3f3f46';
+    const accent = category === '法术造物' ? '#38bdf8' : category === '源石造物' ? '#f59e0b' : '#a855f7';
+    withOutline(ctx, (g) => paintGolem(g, { base, accent }));
+  } else {
+    drawChibiHumanoid(ctx, resolveEnemyPalette(card, rng), card, rng);
+    return;
+  }
+  if (leader) {
+    for (let i = 0; i < 10; i++) dot(ctx, 14 + rng() * 68, 8 + rng() * 44, 0.5, 'rgba(248,113,113,0.85)');
+  }
+}
+
+const ENEMY_COATS = [
+  ['#2a2d34', '#15171c', '#ef4444'],
+  ['#33302b', '#1a1815', '#f97316'],
+  ['#1f2a2e', '#0f1518', '#dc2626'],
+  ['#3a3f47', '#1b1e23', '#facc15'],
+];
+const ENEMY_RACES = ['人类', '乌萨斯', '鲁珀', '菲林', '卡普里尼', '库兰塔', '黎博利'];
+
+function enemyWeapon(name) {
+  if (nameHas(name, '盾', '重装', '防御', '卫兵')) return 'shield';
+  if (nameHas(name, '炮', '榴弹')) return 'cannon';
+  if (nameHas(name, '弩', '狙击', '射手', '枪')) return 'gun';
+  if (nameHas(name, '术', '咒', '巫', '祭')) return 'staff';
+  if (nameHas(name, '矛', '枪兵', '穿刺')) return 'spear';
+  return 'blade';
+}
+
+function resolveEnemyPalette(card, rng) {
+  const [coat, inner, trim] = pick(rng, ENEMY_COATS);
+  const host = card.enemy?.category === '宿主';
+  const sarkaz = card.enemy?.category === '萨卡兹' || host;
+  const hooded = !host && rng() < 0.5;
+  return {
+    hair: pick(rng, HAIR_COLORS),
+    coat, inner, trim,
+    skin: host ? '#a8a29e' : pick(rng, SKINS),
+    eyes: host ? '#f43f5e' : '#ef4444',
+    race: sarkaz ? '萨卡兹' : pick(rng, ENEMY_RACES),
+    weapon: enemyWeapon(card.name),
+    hooded,
+    visor: '#ef4444',
+    masked: !hooded && !host && rng() < 0.7,
+    hairStyle: pick(rng, ['short', 'spiky', 'pony']),
+    cape: card.enemy?.status === '领袖' ? shadeHex(coat, -10) : null,
+    scarf: rng() < 0.3 ? trim : null,
+    bulky: nameHas(card.name, '重装', '五十夫长', '百夫长', '大'),
+  };
 }

@@ -17,9 +17,10 @@ python3 scripts/serve_nocache.py
   - 几何平均综合排名 $\bar{r} = \exp(\text{mean}(\ln r_i))$ 与分段 $\log_{10}$ 评分（`R=100 · SR=120 · SSR=140 · UR=160`）；
   - 随博士等级平滑演进的掉率曲线（`Lv 1` → `Lv 100` → 渐近）。
 - **完整真实明日方舟人物数据（[src/data/operators.json](src/data/operators.json)、[src/data/npcs.json](src/data/npcs.json)）**：
-  - 同步自 `ArknightsGameData` 的 **438** 位实装干员 + 解析自 PRTS Wiki《剧情角色一览》的 **655** 位剧情 NPC（同步脚本见 [scripts/build_dataset.py](scripts/build_dataset.py)）。
-- **25 种明日方舟通行认证盲盒 + 22 种稀有版（[src/js/packCovers.js](src/js/packCovers.js)、[src/js/packStage.js](src/js/packStage.js)）**：
-  - 标准通行盒（每 2 分钟自动恢复 1 盒）、资深干员·钴蓝密匣、高级资深·鎏金密匣（仅限单抽，保底 SSR+）、泰拉星辉传奇盒、8 个地区主题盒、短代号盒、剧情 NPC 盒、感染者 / 非感染者盒与 9 个族裔盒（筛选规则见 `src/js/sim.js` 的 `matchesPackFilter`）；
+  - 同步自 `ArknightsGameData` 的 **438** 位实装干员 + 解析自 PRTS Wiki《剧情角色一览》的 **655** 位剧情 NPC（同步脚本见 [scripts/build_dataset.py](scripts/build_dataset.py)）；
+  - 取自 PRTS Wiki《敌人一览》的 **1585** 个敌方单位（[src/data/enemies.json](src/data/enemies.json)，只含名称 / 地位 / 种类 / 攻击方式；已剔除无人机、机械与已作为干员 / NPC 收录的同名人物；卡面简介为本项目自写）。
+- **26 种明日方舟通行认证盲盒 + 23 种稀有版（[src/js/packCovers.js](src/js/packCovers.js)、[src/js/packStage.js](src/js/packStage.js)）**：
+  - 标准通行盒（每 2 分钟自动恢复 1 盒）、资深干员·钴蓝密匣、高级资深·鎏金密匣（仅限单抽，保底 SSR+，不出售）、泰拉星辉传奇盒、8 个地区主题盒、短代号盒、剧情 NPC 盒、敌情档案盒（标准盒也有约 6% 概率掉落敌方单位）、感染者 / 非感染者盒与 9 个族裔盒（筛选规则见 `src/js/sim.js` 的 `matchesPackFilter`）；
   - 除资深 / 高资 / 传奇外，每种盒都有**稀有版**（N 权重归零），可在商店购买或从限时货架领取；
   - Canvas 体积光柱与粒子特效（N 白 / R 蓝 / SR 紫 / SSR 橙金 / UR 七色彩光）。
 - **精二立绘像素化干员立绘 + 96×72 像素立绘引擎（[src/js/pixelArt.js](src/js/pixelArt.js)、[scripts/build_operator_pixels.py](scripts/build_operator_pixels.py)）**：
@@ -44,7 +45,8 @@ python3 scripts/serve_nocache.py
     ├── css/styles.css          # PRTS 暗色工业风样式、3D 盒体与动效
     ├── data/
     │   ├── operators.json      # 438 位实装干员数据
-    │   └── npcs.json           # 655 位剧情 NPC 数据
+    │   ├── npcs.json           # 655 位剧情 NPC 数据
+    │   └── enemies.json        # 1585 个敌方单位（名称 / 地位 / 种类）
     └── js/
         ├── app.js              # 主界面控制器（寻访/商店/图鉴/蚀刻章/弹窗）
         ├── audio.js            # Web Audio API 程序化音效与抽卡配乐

@@ -153,7 +153,7 @@ export const PACKS = [
     theme: 'standard',
     accent: '#22d3ee',
     secondary: '#f59e0b',
-    description: '罗德岛标准干员通行认证盲盒。遵循博士等级权重（Lv1 → Lv100+），可寻访 10 亿泰拉住民、438 名实装干员与 655 名剧情 NPC。',
+    description: '罗德岛标准干员通行认证盲盒。遵循博士等级权重（Lv1 → Lv100+），可寻访 10 亿泰拉住民、438 名实装干员、655 名剧情 NPC，以及少量敌方单位。',
     ruleNote: '自动恢复（上限 20 盒，每 2 分钟 +1），每次升级免费送 +5 盒！',
     filterRegion: null,
     mode: 'standard',
@@ -188,7 +188,7 @@ export const PACKS = [
     accent: '#fbbf24',
     secondary: '#f97316',
     description: '罗德岛最高规格「高级资深干员」鎏金通行认证密匣！直通 SSR 与 UR 传奇档案池，必出顶级干员或泰拉奇点！',
-    ruleNote: '仅限单盒开启 · 保底 SSR / UR 传奇档位（随等级提升 UR 彩光占比）。',
+    ruleNote: '仅限单盒开启 · 不出售，只能通过等级奖励、蚀刻章、黄票兑换和限时货架获得 · 保底 SSR / UR 传奇档位。',
     filterRegion: null,
     singleOnly: true,
     notForSale: true,
@@ -380,6 +380,23 @@ export const PACKS = [
     ruleNote: '超过 85% 产出 PRTS 实名剧情 NPC。',
     filterRegion: null,
     mode: 'npc',
+  },
+  {
+    id: 'enemy',
+    name: '敌情档案·威胁单位盒',
+    en: 'HOSTILE UNIT ARCHIVE',
+    subtitle: '敌方人员与感染生物专项检索',
+    badge: '敌情档案',
+    usesStamina: false,
+    costOrundum: 300,
+    costGold: 0,
+    theme: 'enemy',
+    accent: '#ef4444',
+    secondary: '#a3e635',
+    description: 'PRTS 敌情数据库认证盒，收录作战记录中出现的敌方人员、源石虫、海嗣、化物与各类造物。',
+    ruleNote: '超过 90% 产出敌方单位，普通 / 精英 / 领袖分别对应低 / 中 / 高稀有度。',
+    filterRegion: null,
+    mode: 'enemy',
   },
   {
     id: 'infected',
@@ -664,8 +681,8 @@ function getModeWeights(level, packMode) {
     // Historical Legends pack: excludes N, boosted SR/SSR/UR
     return [0, w[1] * 0.45, w[2] * 3.2, w[3] * 5.0, w[4] * 6.0];
   }
-  if (['region', 'npc', 'codename', 'race', 'infected'].includes(packMode)) {
-    // Region, NPC, codename, race & infection packs get a slight high-tier lift over standard
+  if (['region', 'npc', 'enemy', 'codename', 'race', 'infected'].includes(packMode)) {
+    // Region, NPC, enemy, codename, race & infection packs get a slight high-tier lift over standard
     return [w[0] * 0.82, w[1] * 1.0, w[2] * 1.45, w[3] * 1.7, w[4] * 1.7];
   }
   return w;
@@ -808,14 +825,63 @@ function conformCitizenToPack(card, pack) {
   card.bio = citizenBio(card);
 }
 
+// ============================================================
+// Hostile units (names / category / status from the PRTS enemy index; bios are our own flavour)
+// ============================================================
+
+// Status drives the star bias of the shared canonical scoring. Each status is split deterministically
+// (by name hash) across two star levels so every rarity tier has hostile units:
+// 普通 -> N/R, 精英 -> R/SR, 领袖 -> SR/SSR/UR.
+const ENEMY_STAR_SPLIT = { 普通: [3, 4, 0.4], 精英: [4, 5, 0.6], 领袖: [5, 6, 0.7] };
+
+function enemyStar(e) {
+  const [low, high, highShare] = ENEMY_STAR_SPLIT[e.st] || ENEMY_STAR_SPLIT.普通;
+  return (fnv1a32(`ENEMY_STAR:${e.n}`) % 1000) / 1000 < highShare ? high : low;
+}
+
+const ENEMY_FLAVOUR = {
+  感染生物: '受源石影响而变异的生物，常在矿区与荒野中成群出没。',
+  野生动物: '泰拉荒野中的原生动物，受惊或领地被侵入时会主动攻击。',
+  海怪: '来自深海的未知生命，具有极强的适应与同化能力。',
+  化物: '由古老存在的力量凝聚而成的异象，形态与行为难以常理揣度。',
+  法术造物: '以源石技艺驱动的构造体，按施术者留下的指令行动。',
+  源石造物: '以源石为核心运转的装置或造物，失控后会无差别地攻击周围目标。',
+  坍缩体: '被不明力量侵蚀、扭曲的存在，已失去原本的形态与意志。',
+  宿主: '被寄生力量侵占躯体的萨卡兹，仍保有战斗本能。',
+  萨卡兹: '萨卡兹佣兵或战士，长年辗转于泰拉各地的战场。',
+  其他: '在 PRTS 作战记录中登记的敌方人员。',
+};
+
+const ENEMY_STATUS_NOTE = { 普通: '常规敌方单位', 精英: '精英单位，需重点应对', 领袖: '领袖级目标，威胁极高' };
+
+function enemyToEntry(e) {
+  const race = e.c === '萨卡兹' || e.c === '宿主' ? '萨卡兹' : e.c === '其他' ? '未知' : e.c;
+  return {
+    k: e.k,
+    n: e.n,
+    s: enemyStar(e),
+    p: e.c === '其他' ? '敌方人员' : e.c,
+    r: '泰拉大陆',
+    f: 'PRTS 敌情数据库',
+    rc: race,
+    inf: '未知',
+    arc: `${e.st} · ${e.c}`,
+    t: [`${e.a}${e.d && e.d !== '无' ? '·' + e.d : ''}`],
+    b: `${ENEMY_FLAVOUR[e.c] || ENEMY_FLAVOUR.其他}${ENEMY_STATUS_NOTE[e.st] || ''}。`,
+    enemy: { status: e.st, category: e.c, attack: e.a, damage: e.d },
+  };
+}
+
 export class TerraSimulation {
-  constructor(operators, npcs) {
+  constructor(operators, npcs, enemies = []) {
     this.operators = operators;
     this.npcs = npcs;
+    this.enemies = enemies.map(enemyToEntry);
     this.canonicalById = new Map();
     this.canonicalByKey = new Map();
     this.opsByRarity = { N: [], R: [], SR: [], SSR: [], UR: [] };
     this.npcsByRarity = { N: [], R: [], SR: [], SSR: [], UR: [] };
+    this.enemiesByRarity = { N: [], R: [], SR: [], SSR: [], UR: [] };
 
     this._indexCanonicals();
   }
@@ -957,6 +1023,17 @@ export class TerraSimulation {
       this.canonicalById.set(id, record);
       this.canonicalByKey.set(npc.k, record);
       this.npcsByRarity[card.rarity].push(record);
+    }
+    for (const entry of this.enemies) {
+      const id = this._assignDeterministicId(entry.k);
+      const card = this._computeCanonicalCard(entry, 'enemy', id);
+      card.enemy = entry.enemy;
+      card.occupation = `PRTS 敌情数据库 · ${entry.arc}`;
+      card.wish = '——';
+      const record = { id, kind: 'enemy', entry, card };
+      this.canonicalById.set(id, record);
+      this.canonicalByKey.set(entry.k, record);
+      this.enemiesByRarity[card.rarity].push(record);
     }
   }
 
@@ -1133,7 +1210,12 @@ export class TerraSimulation {
     // Stage 2: Decide entity source (Operator vs Story NPC vs Procedural Terra Citizen)
     // Canonical characters become increasingly dominant at higher tiers (like Historical Figures in 100bcards!)
     let opProb, npcProb;
-    if (pack.mode === 'npc') {
+    let enemyProb = 0;
+    if (pack.mode === 'enemy') {
+      opProb = 0;
+      npcProb = 0;
+      enemyProb = 0.93;
+    } else if (pack.mode === 'npc') {
       opProb = 0.05;
       npcProb = targetRarity === 'N' ? 0.78 : 0.90;
     } else if (pack.mode === 'legend') {
@@ -1155,6 +1237,7 @@ export class TerraSimulation {
       // Standard pack: ordinary citizens dominate N/R, Operators & NPCs shine at SR/SSR/UR
       opProb = targetRarity === 'UR' ? 0.62 : targetRarity === 'SSR' ? 0.58 : targetRarity === 'SR' ? 0.42 : targetRarity === 'R' ? 0.22 : 0.07;
       npcProb = targetRarity === 'UR' ? 0.30 : targetRarity === 'SSR' ? 0.30 : targetRarity === 'SR' ? 0.34 : targetRarity === 'R' ? 0.26 : 0.14;
+      enemyProb = 0.06; // a small share of hostile units, taken from the citizen slice
     }
 
     const r = Math.random();
@@ -1164,6 +1247,9 @@ export class TerraSimulation {
     } else if (r < opProb + npcProb) {
       const picked = this._pickCanonical('npc', targetRarity, pack);
       if (picked) return { ...picked.card };
+    } else if (r < opProb + npcProb + enemyProb) {
+      const picked = this._pickCanonical('enemy', targetRarity, pack);
+      if (picked) return { ...picked.card };
     }
 
     // Fallback or procedural ordinary Terra citizen matching targetRarity and the pack's filters
@@ -1171,7 +1257,7 @@ export class TerraSimulation {
   }
 
   _pickCanonical(kind, targetRarity, pack) {
-    const map = kind === 'operator' ? this.opsByRarity : this.npcsByRarity;
+    const map = kind === 'operator' ? this.opsByRarity : kind === 'enemy' ? this.enemiesByRarity : this.npcsByRarity;
     const matchFilter = (rec) => matchesPackFilter(rec.card, pack);
 
     // Try exact rarity first

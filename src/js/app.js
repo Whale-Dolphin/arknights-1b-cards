@@ -1040,6 +1040,8 @@ function getFilteredArchive() {
     sourceList = sim.operators.map((op) => ({ card: sim.canonicalByKey.get(op.k).card, owned: state.collection[op.k] }));
   } else if (archiveFilter.kind === 'npc') {
     sourceList = sim.npcs.map((npc) => ({ card: sim.canonicalByKey.get(npc.k).card, owned: state.collection[npc.k] }));
+  } else if (archiveFilter.kind === 'enemy') {
+    sourceList = sim.enemies.map((en) => ({ card: sim.canonicalByKey.get(en.k).card, owned: state.collection[en.k] }));
   } else {
     sourceList = citList.map((c) => ({ card: sim.generatePersonById(c.id, c.age), owned: c }));
   }
@@ -1131,6 +1133,7 @@ function renderArchive() {
 
   const opOwned = countCollectionByKind(state, 'operator');
   const npcOwned = countCollectionByKind(state, 'npc');
+  const enemyOwned = countCollectionByKind(state, 'enemy');
   const citCount = countCollectionByKind(state, 'citizen');
   const regions = ['ALL', '炎国', '龙门', '卡兹戴尔', '维多利亚', '卡西米尔', '乌萨斯', '哥伦比亚', '阿戈尔', '伊比利亚', '叙拉古', '拉特兰', '莱塔尼亚', '谢拉格', '罗德岛'];
 
@@ -1146,6 +1149,7 @@ function renderArchive() {
       <div class="seg-tabs" id="archKindTabs">
         <button class="seg-tab ${archiveFilter.kind === 'operator' ? 'active' : ''}" data-kind="operator">干员 ${opOwned}/${sim.operators.length}</button>
         <button class="seg-tab ${archiveFilter.kind === 'npc' ? 'active' : ''}" data-kind="npc">NPC ${npcOwned}/${sim.npcs.length}</button>
+        <button class="seg-tab ${archiveFilter.kind === 'enemy' ? 'active' : ''}" data-kind="enemy">敌方 ${enemyOwned}/${sim.enemies.length}</button>
         <button class="seg-tab ${archiveFilter.kind === 'citizen' ? 'active' : ''}" data-kind="citizen">住民 ${citCount}</button>
       </div>
 
@@ -1346,7 +1350,7 @@ function openCardDetailModal(card) {
     <div class="tcard-modal rarity-${card.rarity}">
       <div class="tcard-top">
         <span class="rarity-pill rarity-${card.rarity}">${isAnomaly ? 'EX // LV.8' : card.rarity}</span>
-        <span class="tcard-kind">${card.kind === 'operator' ? '实装干员' : card.kind === 'npc' ? '剧情 NPC' : card.kind === 'anomaly' ? '最高机密' : '泰拉住民'}</span>
+        <span class="tcard-kind">${card.kind === 'operator' ? '实装干员' : card.kind === 'npc' ? '剧情 NPC' : card.kind === 'enemy' ? '敌方单位' : card.kind === 'anomaly' ? '最高机密' : '泰拉住民'}</span>
         <button class="tcard-score-pill" id="detailScoreTrigger" title="悬浮或点击查看几何平均公式">
           <span>评分</span>
           <strong>${isAnomaly ? '■■■' : card.score.toFixed(1)}</strong>
@@ -1547,11 +1551,12 @@ function closeModal() {
 
 async function boot() {
   try {
-    const [opsRes, npcsRes] = await Promise.all([
+    const [opsRes, npcsRes, enemiesRes] = await Promise.all([
       fetch('./src/data/operators.json'),
       fetch('./src/data/npcs.json'),
+      fetch('./src/data/enemies.json'),
     ]);
-    sim = new TerraSimulation(await opsRes.json(), await npcsRes.json());
+    sim = new TerraSimulation(await opsRes.json(), await npcsRes.json(), await enemiesRes.json());
     state = loadState();
     sound.setMuted(state.muted);
     sound.installUnlock();

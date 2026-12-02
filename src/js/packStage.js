@@ -742,7 +742,7 @@ export class PackStageController {
 
     grid.innerHTML = this.cards.map((card, idx) => {
       const isNew = newKeys.has(card.key);
-      const kindLabel = card.kind === 'operator' ? '实装干员' : card.kind === 'npc' ? '剧情 NPC' : card.kind === 'anomaly' ? 'LV.8 密档' : '泰拉住民';
+      const kindLabel = card.kind === 'operator' ? '实装干员' : card.kind === 'npc' ? '剧情 NPC' : card.kind === 'enemy' ? '敌方单位' : card.kind === 'anomaly' ? 'LV.8 密档' : '泰拉住民';
       const starCount = Math.min(6, Math.max(1, card.star || 3));
       const starText = card.kind === 'anomaly' ? '■■■■■■' : `${starCount}★`;
       const portraitUrl = getCardPixelPortrait(card);

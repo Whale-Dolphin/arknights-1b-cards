@@ -262,6 +262,27 @@ const BOX_SPECS = {
     `,
   },
 
+  enemy: {
+    body: ['#3a1114', '#1f0b0e', '#0f0608'],
+    spine: '#1a0709',
+    lidTop: '#4a1519',
+    accent: '#ef4444',
+    sec: '#a3e635',
+    code: 'HST-17',
+    en: 'HOSTILE ARCHIVE',
+    tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
+    art: `
+      <circle cx="115" cy="116" r="56" fill="url(#wGlow_enemy)" opacity="0.55"/>
+      <circle cx="115" cy="116" r="44" fill="none" stroke="#ef4444" stroke-width="2.2"/>
+      <circle cx="115" cy="116" r="30" fill="none" stroke="#fca5a5" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <path d="M115 64 L115 88 M115 144 L115 168 M63 116 L87 116 M143 116 L167 116" stroke="#ef4444" stroke-width="2.4"/>
+      <ellipse cx="115" cy="124" rx="18" ry="10" fill="#3f1d1d" stroke="#fca5a5" stroke-width="1.4"/>
+      <polygon points="104,116 109,100 114,115" fill="#a3e635"/>
+      <polygon points="113,114 119,96 124,114" fill="#bef264"/>
+      <polygon points="122,116 127,104 131,117" fill="#a3e635"/>
+      <circle cx="129" cy="126" r="2" fill="#fecaca"/>
+    `,
+  },
   infected: {
     body: ['#4a2410', '#26140a', '#120a06'],
     spine: '#1f1007',

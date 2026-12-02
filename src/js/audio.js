@@ -34,10 +34,33 @@ class SoundEngine {
       wet.connect(this.ctx.destination);
       this.echoBus = delay;
     }
-    if (this.ctx.state === 'suspended') {
+    // iOS reports 'interrupted' after the page was backgrounded or a call came in
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  /**
+   * Mobile browsers only start audio inside a user gesture. Unlock on the first touch/click/key:
+   * create + resume the context there and start a one-sample silent buffer, which is what iOS
+   * needs to open the output. Listeners stay until the context is actually running (e.g. if the
+   * game was muted at the first gesture).
+   */
+  installUnlock() {
+    // Safari 16.4+: treat game sound as playback so the ringer/silent switch doesn't mute it
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    const events = ['pointerdown', 'touchend', 'keydown'];
+    const unlock = () => {
+      const ctx = this._ensure();
+      if (!ctx) return;
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, 22050);
+      src.connect(ctx.destination);
+      src.start(0);
+      if (ctx.state === 'running') events.forEach((ev) => document.removeEventListener(ev, unlock, true));
+    };
+    events.forEach((ev) => document.addEventListener(ev, unlock, true));
   }
 
   _connectOut(node, useEcho = false) {

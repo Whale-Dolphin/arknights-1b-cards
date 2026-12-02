@@ -1487,6 +1487,7 @@ async function boot() {
     sim = new TerraSimulation(await opsRes.json(), await npcsRes.json());
     state = loadState();
     sound.setMuted(state.muted);
+    sound.installUnlock();
     // The save lives in localStorage only; ask the browser not to evict it under storage pressure.
     navigator.storage?.persist?.().catch(() => {});
 

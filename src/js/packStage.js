@@ -452,8 +452,8 @@ export class PackStageController {
         if (!this.opened) this.autoTearStrip();
         else if (this.revealedSet.size < this.cards.length) this.revealAllCards();
         else if (this.canNext1) this.onPullNext?.(this.cards.length, false);
-      } else if (e.code === 'Escape' && this.opened) {
-        this.close();
+      } else if (e.code === 'Escape' && this.revealShown) {
+        this._revealRestOr(() => this.close());
       }
     };
     window.addEventListener('keydown', this._keyHandler);
@@ -471,6 +471,7 @@ export class PackStageController {
     this.maxRarity = getHighestRarity(cards);
     this.progress = 0;
     this.opened = false;
+    this.revealShown = false;
     this.revealedSet = new Set();
 
     const pal = LIGHT_PALETTES[this.maxRarity] || LIGHT_PALETTES.N;
@@ -718,6 +719,7 @@ export class PackStageController {
       this.lightFx?.setVolumetricBeam({ active: false, power: 0 });
       this.root.querySelector('#bagPhase')?.classList.add('hidden');
       this.root.querySelector('#revealPhase')?.classList.remove('hidden');
+      this.revealShown = true;
       const skipBtn = this.root.querySelector('#stageSkipBtn');
       if (this.cards.length > 1) skipBtn.textContent = '全部翻开';
       else skipBtn.classList.add('hidden');
@@ -846,9 +848,9 @@ export class PackStageController {
       });
     });
 
-    this.root.querySelector('#closeStageBtn')?.addEventListener('click', () => this.close());
-    this.root.querySelector('#nextPackBtn')?.addEventListener('click', () => this._revealRestOrPullNext(1));
-    this.root.querySelector('#nextTenBtn')?.addEventListener('click', () => this._revealRestOrPullNext(10));
+    this.root.querySelector('#closeStageBtn')?.addEventListener('click', () => this._revealRestOr(() => this.close()));
+    this.root.querySelector('#nextPackBtn')?.addEventListener('click', () => this._revealRestOr(() => this.onPullNext?.(1, false)));
+    this.root.querySelector('#nextTenBtn')?.addEventListener('click', () => this._revealRestOr(() => this.onPullNext?.(10, false)));
   }
 
   _flipCardIndex(idx, isCascade = false) {
@@ -881,12 +883,12 @@ export class PackStageController {
     }
   }
 
-  // Moving on must never skip unseen cards: the first press reveals whatever is still face down,
-  // only a press with everything revealed opens the next pack.
-  _revealRestOrPullNext(count) {
+  // Leaving the result (下一盒 / 十连 / 返回 / Esc) must never skip unseen cards: the first press
+  // reveals whatever is still face down; only a press with everything revealed runs `leave`.
+  _revealRestOr(leave) {
     sound.playClick();
     if (this.revealedSet.size < this.cards.length) this.revealAllCards();
-    else this.onPullNext?.(count, false);
+    else leave();
   }
 
   revealAllCards() {

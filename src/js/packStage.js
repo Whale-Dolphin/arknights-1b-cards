@@ -847,8 +847,8 @@ export class PackStageController {
     });
 
     this.root.querySelector('#closeStageBtn')?.addEventListener('click', () => this.close());
-    this.root.querySelector('#nextPackBtn')?.addEventListener('click', () => { sound.playClick(); this.onPullNext?.(1, false); });
-    this.root.querySelector('#nextTenBtn')?.addEventListener('click', () => { sound.playClick(); this.onPullNext?.(10, false); });
+    this.root.querySelector('#nextPackBtn')?.addEventListener('click', () => this._revealRestOrPullNext(1));
+    this.root.querySelector('#nextTenBtn')?.addEventListener('click', () => this._revealRestOrPullNext(10));
   }
 
   _flipCardIndex(idx, isCascade = false) {
@@ -879,6 +879,14 @@ export class PackStageController {
     if (this.revealedSet.size === this.cards.length) {
       this.root.querySelector('#stageSkipBtn')?.classList.add('hidden');
     }
+  }
+
+  // Moving on must never skip unseen cards: the first press reveals whatever is still face down,
+  // only a press with everything revealed opens the next pack.
+  _revealRestOrPullNext(count) {
+    sound.playClick();
+    if (this.revealedSet.size < this.cards.length) this.revealAllCards();
+    else this.onPullNext?.(count, false);
   }
 
   revealAllCards() {

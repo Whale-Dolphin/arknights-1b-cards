@@ -649,7 +649,7 @@ function renderTerminal() {
           if (!startTear()) { drag = null; return; }
         }
         if (drag.tearing) {
-          poseTear(Math.min(1, Math.max(drag.prog, dx / drag.span)));
+          poseTear(Math.min(1, Math.max(0, dx / drag.span))); // follows the finger both ways
           if (drag.prog >= 0.96) handOffTear();
         }
         return;

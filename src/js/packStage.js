@@ -614,8 +614,9 @@ export class PackStageController {
     };
     const onMove = (e) => {
       if (!drag || this.opened) return;
-      const next = drag.start + Math.max(0, e.clientX - drag.x) / drag.span;
-      if (next > this.progress + 0.003) this._setProgress(Math.min(1, next));
+      // the strip follows the finger both ways: dragging back re-seals the torn part until it fully opens
+      const next = Math.min(1, Math.max(0, drag.start + (e.clientX - drag.x) / drag.span));
+      if (Math.abs(next - this.progress) > 0.003) this._setProgress(next);
     };
     const onUp = (e) => {
       if (!drag) return;

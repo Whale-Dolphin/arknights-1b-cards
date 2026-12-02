@@ -33,7 +33,7 @@ import {
   countUnclaimedLevelRewards,
   countCollectionByKind,
 } from './storage.js';
-import { PackStageController } from './packStage.js';
+import { PackStageController, VolumetricLightEngine, getHighestRarity, getLightPalette } from './packStage.js';
 import { sound } from './audio.js';
 import { getCardPixelPortrait } from './pixelArt.js';
 import { getPackCoverSvg, renderBox3DHtml, setBoxTearPose } from './packCovers.js';
@@ -283,13 +283,15 @@ function checkPackAffordability(pack, count) {
   };
 }
 
-function executePull(packId, count, startProgress = 0) {
+// Pays for and rolls a pull. Returns { pack, cards, summary } or null when unaffordable.
+// Does not touch the home box, so it is safe to call in the middle of a home-box tear.
+function rollPull(packId, count) {
   const pack = getPackById(packId);
   const actualCount = pack.singleOnly ? 1 : count;
   const check = checkPackAffordability(pack, actualCount);
   if (!check.ok) {
     showToast('资源不足！点击右上角补给箱领取免费补给即可继续畅抽。', 'warn');
-    return false;
+    return null;
   }
 
   if (check.useStam > 0) {
@@ -309,22 +311,28 @@ function executePull(packId, count, startProgress = 0) {
     cards.push(sim.rollCard(state.level, pack.id));
   }
   const summary = recordPulls(state, cards);
+  return { pack, cards, summary };
+}
+
+// Refreshes the UI for a rolled pull and opens the stage (startProgress > 0: tape already partly torn)
+function openPullStage({ pack, cards, summary }, startProgress = 0) {
   renderHeader();
   if (activeTab === 'terminal' && terminalMounted) updateTerminalPack(false);
   else renderActiveTab();
-
-  const canNext1 = checkPackAffordability(pack, 1).ok;
-  const canNext10 = !pack.singleOnly && checkPackAffordability(pack, 10).ok;
 
   stage.open({
     pack,
     cards,
     summary,
-    canNext1,
-    canNext10,
+    canNext1: checkPackAffordability(pack, 1).ok,
+    canNext10: !pack.singleOnly && checkPackAffordability(pack, 10).ok,
     startProgress,
   });
-  return true;
+}
+
+function executePull(packId, count) {
+  const pull = rollPull(packId, count);
+  if (pull) openPullStage(pull);
 }
 
 // ============================================================
@@ -538,8 +546,9 @@ function renderTerminal() {
   });
 
   // Home box gestures:
-  //   - drag right starting on the upper part (tape zone): tear in place; past 40% (or to the end) the pull
-  //     is committed and the stage continues from the same progress; released earlier it springs back free
+  //   - drag right starting on the upper part (tape zone): starting the tear commits the pull (pay + roll),
+  //     so the light leaking from the seam already has this pull's rarity colour, exactly like the stage.
+  //     Releasing (or reaching the end) hands over to the stage, which finishes the tear from that progress.
   //   - horizontal swipe elsewhere: switch pack;  tap: open the stage untorn;  hover: tilt
   const wrap = $('#homePackWrap');
   let wrapRect = null;
@@ -548,28 +557,60 @@ function renderTerminal() {
   let drag = null;
 
   const homeScene = () => $('#homeFoilCard .box3d-scene');
-  const seamSpan = () => {
+  const seamEnds = () => {
     const l = $('#homeFoilCard [data-seam="l"]').getBoundingClientRect();
     const r = $('#homeFoilCard [data-seam="r"]').getBoundingClientRect();
-    return Math.max(60, r.left - l.left);
+    return { l: { x: l.left, y: l.top }, r: { x: r.left, y: r.top } };
   };
-  const resetTear = () => {
+
+  const startTear = () => {
+    const pull = rollPull(selectedPackId, 1);
+    if (!pull) return false;
+    const rarity = getHighestRarity(pull.cards);
+    const pal = getLightPalette(rarity);
     const scene = homeScene();
-    if (scene) setBoxTearPose(scene, 0);
-    wrap.classList.remove('tearing');
+    scene.style.setProperty('--cav-core', pal.core);
+    scene.style.setProperty('--cav-mid', pal.mid);
+    scene.style.setProperty('--cav-out', pal.outer);
+    $('#homeFoilCard').classList.toggle('ur-cavity-rainbow', rarity === 'UR');
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'home-tear-canvas';
+    $('#homeStage').prepend(canvas);
+    Object.assign(drag, { tearing: true, pull, rarity, light: new VolumetricLightEngine(canvas), canvas });
+    wrap.classList.add('tearing');
+    return true;
   };
-  const commitTear = (prog) => {
+
+  const poseTear = (prog) => {
+    drag.prog = prog;
+    setBoxTearPose(homeScene(), prog);
+    const { l, r } = seamEnds();
+    drag.light.setVolumetricBeam({
+      active: prog > 0.03,
+      a: l,
+      b: { x: l.x + (r.x - l.x) * prog, y: l.y + (r.y - l.y) * prog },
+      power: Math.pow(prog, 0.85) * 1.1,
+      rarity: drag.rarity,
+    });
+    sound.playZipperTick(prog, drag.rarity);
+  };
+
+  const handOffTear = () => {
+    const { pull, prog, light, canvas } = drag;
     drag = null;
+    light.stop();
+    canvas.remove();
     wrap.classList.remove('tearing');
-    // a successful pull re-renders the home box; a refused one leaves it half-torn, so reset it
-    if (!executePull(selectedPackId, 1, prog)) resetTear();
+    openPullStage(pull, Math.max(0.05, prog)); // re-renders the home box back to sealed
   };
 
   if (wrap) {
     wrap.addEventListener('pointerdown', (e) => {
       wrapRect = wrap.getBoundingClientRect();
       const relY = (e.clientY - wrapRect.top) / wrapRect.height;
-      drag = { x: e.clientX, y: e.clientY, onTape: relY < 0.32, tearing: false, prog: 0, span: seamSpan() };
+      const { l, r } = seamEnds();
+      drag = { x: e.clientX, y: e.clientY, onTape: relY < 0.32, tearing: false, prog: 0, span: Math.max(60, r.x - l.x) };
       wrap.setPointerCapture?.(e.pointerId);
     });
 
@@ -577,14 +618,11 @@ function renderTerminal() {
       if (drag) {
         const dx = e.clientX - drag.x;
         if (drag.onTape && !drag.tearing && dx > 8 && Math.abs(dx) > Math.abs(e.clientY - drag.y)) {
-          drag.tearing = true;
-          wrap.classList.add('tearing');
+          if (!startTear()) { drag = null; return; }
         }
         if (drag.tearing) {
-          drag.prog = Math.min(1, Math.max(0, dx / drag.span));
-          setBoxTearPose(homeScene(), drag.prog);
-          sound.playZipperTick(drag.prog, 'N');
-          if (drag.prog >= 0.96) commitTear(drag.prog);
+          poseTear(Math.min(1, Math.max(drag.prog, dx / drag.span)));
+          if (drag.prog >= 0.96) handOffTear();
         }
         return;
       }
@@ -601,24 +639,21 @@ function renderTerminal() {
       });
     });
 
-    wrap.addEventListener('pointerup', (e) => {
+    const onRelease = (e) => {
       if (!drag) return;
-      const { x, y, tearing, prog } = drag;
-      const dx = e.clientX - x;
-      const dy = e.clientY - y;
+      if (drag.tearing) { handOffTear(); return; } // already paid: the box opens wherever it was released
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
       drag = null;
-      if (tearing) {
-        if (prog >= 0.4) commitTear(prog);
-        else resetTear();
-      } else if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
         switchPack(dx < 0 ? 1 : -1);
       } else if (Math.hypot(dx, dy) < 12) {
         sound.playClick();
         executePull(selectedPackId, 1);
       }
-    });
-
-    wrap.addEventListener('pointercancel', () => { drag = null; resetTear(); });
+    };
+    wrap.addEventListener('pointerup', onRelease);
+    wrap.addEventListener('pointercancel', onRelease);
     wrap.addEventListener('pointerleave', () => {
       if (drag) return; // pointer capture keeps the drag alive outside the box
       wrapRect = null;

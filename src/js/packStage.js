@@ -95,6 +95,10 @@ const LIGHT_PALETTES = {
   },
 };
 
+export function getLightPalette(rarity) {
+  return LIGHT_PALETTES[rarity] || LIGHT_PALETTES.N;
+}
+
 export function getHighestRarity(cards) {
   let best = 'N';
   for (const c of cards) {
@@ -125,7 +129,7 @@ function getGlowSprite(color) {
   return c;
 }
 
-class VolumetricLightEngine {
+export class VolumetricLightEngine {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: true });

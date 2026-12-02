@@ -53,11 +53,17 @@ python3 scripts/serve_nocache.py
         └── storage.js          # localStorage 存档、体力恢复、里程碑与 36 枚蚀刻章
 ```
 
-## 待打磨项（交接说明）
+## 开盒结构说明
 
-- **3D 盲盒与撕条视觉/对齐**：
-  - 首页 `.home-seal-zone` 的滑动光点/光条与 3D 倾斜盒体顶部边缘存在透视偏移（见 [src/css/styles.css](src/css/styles.css) 与 [src/js/app.js](src/js/app.js)）；
-  - 开盒舞台 [src/js/packStage.js](src/js/packStage.js) 中的易撕纸条（`.paper-tear-onbox`）与 3D 盒体的几何贴合度、纸条撕裂手感与美术质感需要重新打磨，建议把撕条直接整合进 3D 正面几何或采用更精致的实体纸盒撕裂动画。
+- **3D 认证盒**（[src/js/packCovers.js](src/js/packCovers.js) `renderBox3DHtml`）：盒体（正/背/左/右/底 + 顶部内腔光井）和盒盖（前/背/左/右/顶）是两个独立的 3D 组，共用一条接缝。
+- **撕带**贴在这条接缝上（盒体正面顶带 + 右侧面），往右撕时盒盖以右前角为轴、左端逐渐抬起，缝隙里的光楔（`.bx-wedge`）和 Canvas 光柱都从已撕开的那一段接缝出来；撕到头后盒盖整块飞走。
+- 光柱发射位置取自接缝两端的零尺寸标记点（`[data-seam]`）在屏幕上的投影坐标，所以无论盒子怎么倾斜，光都和撕口对齐。
+
+## 待打磨项
+
+- 像素小人立绘仍偏粗糙（[src/js/pixelArt.js](src/js/pixelArt.js)）。
+- 首页元素偏多（等级条、宝箱、左右箭头、两个按钮、14 盒货架、底栏同屏）。
+
 - **既有设计约束**：
   - 开盒/撕条阶段不要放文字横幅剧透稀有度（靠光色本身判断）；
   - 非 UR 卡盒撕口严禁出现误导性的彩虹色条，仅 UR 使用七色彩光；

@@ -1,19 +1,16 @@
 /**
- * True 3D Arknights Pass Blind Box Unboxing Stage + High-FPS Volumetric Optical Light Engine.
- * Features:
- *  - Authentic Cardboard Paper Tear-Strip mounted flush on the 3D box front seam:
- *    ripping right physically peels off the paper ribbon & shears the top seal cap off (NOT a hinged lid!)
- *  - High-FPS Additive HTML5 Canvas Volumetric God-Rays (14 swaying shafts, zero per-particle shadowBlur,
- *    pre-baked offscreen glow sprites, auto-sleeping rAF loop, DPR capped to 1.5)
- *  - Rarity-accurate light color: N white / R blue / SR purple / SSR blazing orange-gold / UR 7-color Arknights rainbow
- *  - Zero native emojis — 100% custom PRTS tactical SVG iconography
+ * Unboxing stage: the player tears the tape on the cap/body seam of the 3D pass box; the cap's left end
+ * lifts as the tape tears, light leaks out of that gap (DOM wedge + canvas rays along the torn segment),
+ * and the cap pops off once the tape is through.
+ * Light colour follows the pack's best card: N white / R blue / SR purple / SSR gold / UR rainbow (UR only).
  */
 
 import { sound } from './audio.js';
 import { getCardPixelPortrait } from './pixelArt.js';
-import { renderBox3DHtml } from './packCovers.js';
+import { renderBox3DHtml, setBoxTearPose } from './packCovers.js';
 import { getPackById } from './sim.js';
 import { uiIcon, medalIcon } from './icons.js';
+import { buildRadarSvg } from './radar.js';
 
 const RARITY_RANK = { N: 0, R: 1, SR: 2, SSR: 3, UR: 4, EX: 5 };
 const MAX_PARTICLES = 140;
@@ -140,14 +137,8 @@ class VolumetricLightEngine {
     this.rafId = null;
     this.time = 0;
 
-    this.beam = {
-      active: false,
-      x: 0,
-      y: 0,
-      slitWidth: 20,
-      power: 0,
-      rarity: 'N',
-    };
+    // Light leaks out of the seam segment a -> b (screen px)
+    this.beam = { active: false, ax: 0, ay: 0, bx: 0, by: 0, power: 0, rarity: 'N' };
 
     // 14 organic volumetric god-ray shafts
     this.raySeeds = Array.from({ length: 14 }, (_, i) => ({
@@ -193,11 +184,10 @@ class VolumetricLightEngine {
     this.rafId = requestAnimationFrame(loop);
   }
 
-  setVolumetricBeam({ active, x, y, slitWidth, power, rarity }) {
+  setVolumetricBeam({ active, a, b, power, rarity }) {
     this.beam.active = active;
-    if (x != null) this.beam.x = x;
-    if (y != null) this.beam.y = y;
-    if (slitWidth != null) this.beam.slitWidth = slitWidth;
+    if (a) { this.beam.ax = a.x; this.beam.ay = a.y; }
+    if (b) { this.beam.bx = b.x; this.beam.by = b.y; }
     if (power != null) this.beam.power = power;
     if (rarity) this.beam.rarity = rarity;
     if (active && this.beam.power > 0.01) this._wake();
@@ -228,23 +218,24 @@ class VolumetricLightEngine {
     this.particles.push(p);
   }
 
-  emitFromSeam(x, y, rarity, count = 4, spreadX = 60) {
+  // Sparks rising from random points on segment a -> b
+  emitFromSegment(a, b, rarity, count = 4) {
     const pal = LIGHT_PALETTES[rarity] || LIGHT_PALETTES.N;
     for (let i = 0; i < count; i++) {
-      const spread = (Math.random() - 0.5) * 1.45;
-      const ang = -Math.PI / 2 + spread;
-      const spd = 2.4 + Math.random() * 6.2;
+      const t = Math.random();
+      const ang = -Math.PI / 2 + (Math.random() - 0.5) * 0.9;
+      const spd = 1.6 + Math.random() * 4.2;
       this._pushParticle({
-        x: x + (Math.random() - 0.5) * spreadX,
-        y: y + (Math.random() - 0.5) * 10,
+        x: a.x + (b.x - a.x) * t,
+        y: a.y + (b.y - a.y) * t,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 1.1,
-        size: 1.8 + Math.random() * 3.4,
+        vy: Math.sin(ang) * spd,
+        size: 1.4 + Math.random() * 2.6,
         alpha: 0.95,
-        decay: 0.016 + Math.random() * 0.016,
+        decay: 0.014 + Math.random() * 0.016,
         color: pal.sparks[Math.floor(Math.random() * pal.sparks.length)],
-        gravity: -0.018,
-        shape: Math.random() < 0.45 ? 'star' : 'circle',
+        gravity: -0.02,
+        shape: Math.random() < 0.4 ? 'star' : 'circle',
       });
     }
     this._wake();
@@ -269,7 +260,7 @@ class VolumetricLightEngine {
       });
     }
 
-    const ringCount = ['EX', 'UR'].includes(rarity) ? 4 : rarity === 'SSR' ? 3 : 1;
+    const ringCount = ['EX', 'UR'].includes(rarity) ? 4 : rarity === 'SSR' ? 3 : 0;
     for (let r = 0; r < ringCount; r++) {
       this.rings.push({
         x, y,
@@ -284,115 +275,78 @@ class VolumetricLightEngine {
   }
 
   _drawVolumetricGodRays(ctx) {
-    if (!this.beam.active || this.beam.power <= 0.01) return;
-    const { x, y, slitWidth, power, rarity } = this.beam;
+    const { ax, ay, bx, by, power, rarity } = this.beam;
     const pal = LIGHT_PALETTES[rarity] || LIGHT_PALETTES.N;
     const p = Math.min(1.4, power);
     const intens = pal.intensity * p;
-    const maxLen = Math.max(this.w, this.h) * (0.46 + p * 0.56);
-    const halfSlit = Math.max(12, slitWidth * 0.45);
+    const segLen = Math.max(8, Math.hypot(bx - ax, by - ay));
+    const mx = (ax + bx) / 2;
+    const my = (ay + by) / 2;
+    const maxLen = this.h * (0.3 + p * 0.38);
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
-    // 1. Wide Atmospheric Bounce Glow flooding the stage around the torn seam
-    const outerR = Math.max(200, maxLen * 0.68);
-    const atmGrad = ctx.createRadialGradient(x, y, 8, x, y, outerR);
-    atmGrad.addColorStop(0, pal.core);
-    atmGrad.addColorStop(0.18, pal.mid);
-    atmGrad.addColorStop(0.5, pal.outer);
-    atmGrad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = Math.min(0.8, 0.26 + intens * 0.4);
-    ctx.fillStyle = atmGrad;
+    // 1. Soft bounce glow around the opening
+    const outerR = Math.max(120, segLen * 1.5) * (0.7 + p * 0.5);
+    const atm = ctx.createRadialGradient(mx, my, 4, mx, my, outerR);
+    atm.addColorStop(0, pal.core);
+    atm.addColorStop(0.25, pal.mid);
+    atm.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = Math.min(0.5, 0.12 + intens * 0.24);
+    ctx.fillStyle = atm;
     ctx.beginPath();
-    ctx.arc(x, y, outerR, 0, Math.PI * 2);
+    ctx.ellipse(mx, my, outerR, outerR * 0.8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. 14 Layered Volumetric God-Ray Shafts fanning straight out of the horizontal tear slit!
+    // 2. Shafts rising from evenly spaced points along the torn segment, fanning slightly outward
     const colorOffset = rarity === 'UR' ? Math.floor(this.time * 4) : 0;
-    const rayLen = pal.rays.length;
-    for (let i = 0; i < this.raySeeds.length; i++) {
+    const rayCount = this.raySeeds.length;
+    const baseHalf = (segLen / rayCount) * 0.9;
+    for (let i = 0; i < rayCount; i++) {
       const ray = this.raySeeds[i];
-      const sway = Math.sin(this.time * ray.speed + ray.phase) * 0.06;
-      const pulse = 0.72 + 0.28 * Math.sin(this.time * (ray.speed * 1.7) + ray.phase);
-      const ang = ray.baseAngle + sway;
-      const halfW = ray.width * (0.65 + p * 0.72);
-      const len = maxLen * ray.lenScale * (0.55 + p * 0.62);
+      const t = (i + 0.5) / rayCount;
+      const ox = ax + (bx - ax) * t;
+      const oy = ay + (by - ay) * t;
+      const sway = Math.sin(this.time * ray.speed + ray.phase) * 0.05;
+      const pulse = 0.7 + 0.3 * Math.sin(this.time * ray.speed * 1.7 + ray.phase);
+      const ang = -Math.PI / 2 + (t - 0.5) * 0.9 + sway;
+      const halfW = ray.width * 0.55 * (0.7 + p * 0.4);
+      const len = maxLen * ray.lenScale;
+      const cIdx = (ray.colorIdx + colorOffset) % pal.rays.length;
 
-      const x1 = x + Math.cos(ang - halfW) * len;
-      const y1 = y + Math.sin(ang - halfW) * len;
-      const x2 = x + Math.cos(ang + halfW) * len;
-      const y2 = y + Math.sin(ang + halfW) * len;
-      const xm = x + Math.cos(ang) * len;
-      const ym = y + Math.sin(ang) * len;
-
-      const cIdx = (ray.colorIdx + colorOffset) % rayLen;
-      const grad = ctx.createLinearGradient(x, y, xm, ym);
+      const grad = ctx.createLinearGradient(ox, oy, ox + Math.cos(ang) * len, oy + Math.sin(ang) * len);
       grad.addColorStop(0, pal.core);
-      grad.addColorStop(0.24, pal.rays[cIdx]);
-      grad.addColorStop(0.68, pal.raysFade[cIdx]);
+      grad.addColorStop(0.18, pal.rays[cIdx]);
+      grad.addColorStop(0.6, pal.raysFade[cIdx]);
       grad.addColorStop(1, 'rgba(0,0,0,0)');
-
-      ctx.globalAlpha = Math.min(0.92, pulse * intens * 0.75);
+      ctx.globalAlpha = Math.min(0.9, pulse * intens * 0.7);
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.moveTo(x - halfSlit * 0.65, y + 3);
-      ctx.lineTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.lineTo(x + halfSlit * 0.65, y + 3);
+      ctx.moveTo(ox - baseHalf, oy);
+      ctx.lineTo(ox + Math.cos(ang - halfW) * len, oy + Math.sin(ang - halfW) * len);
+      ctx.lineTo(ox + Math.cos(ang + halfW) * len, oy + Math.sin(ang + halfW) * len);
+      ctx.lineTo(ox + baseHalf, oy);
       ctx.closePath();
       ctx.fill();
     }
 
-    // 3. Blinding White-Hot Tear Slit Core
-    const coreR = 46 + p * 78;
-    const coreGrad = ctx.createRadialGradient(x, y, 2, x, y, coreR);
-    coreGrad.addColorStop(0, '#ffffff');
-    coreGrad.addColorStop(0.32, pal.core);
-    coreGrad.addColorStop(0.68, pal.mid);
-    coreGrad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = Math.min(1, 0.45 + p * 0.62);
-    ctx.fillStyle = coreGrad;
+    // 3. Hot core along the opening itself
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = Math.min(0.8, 0.3 + p * 0.4);
+    ctx.strokeStyle = pal.mid;
+    ctx.lineWidth = 10 + p * 10;
     ctx.beginPath();
-    ctx.ellipse(x, y, Math.max(coreR * 1.15, halfSlit * 1.35), coreR * 0.56, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+    ctx.globalAlpha = Math.min(1, 0.5 + p * 0.5);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5 + p * 2;
+    ctx.stroke();
 
-    // 4. Anamorphic Horizontal Cinema Lens Flare
-    if (p > 0.18) {
-      const flareW = this.w * (0.34 + p * 0.6);
-      const flareH = (['SSR', 'UR', 'EX'].includes(rarity) ? 24 : 13) * (0.5 + p * 0.62);
-      const flGrad = ctx.createLinearGradient(x - flareW / 2, y, x + flareW / 2, y);
-      flGrad.addColorStop(0, 'rgba(0,0,0,0)');
-      flGrad.addColorStop(0.25, pal.outer);
-      flGrad.addColorStop(0.5, '#ffffff');
-      flGrad.addColorStop(0.75, pal.outer);
-      flGrad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalAlpha = Math.min(0.9, (p - 0.15) * pal.intensity * 0.72);
-      ctx.fillStyle = flGrad;
-      ctx.beginPath();
-      ctx.ellipse(x, y, flareW / 2, flareH, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Full 7-band Arknights Rainbow Prism Anamorphic Streak for UR
-      if (rarity === 'UR') {
-        const rb = ctx.createLinearGradient(x - flareW * 0.52, y, x + flareW * 0.52, y);
-        rb.addColorStop(0, 'rgba(0,0,0,0)');
-        rb.addColorStop(0.14, 'rgba(255,42,109,0.75)');
-        rb.addColorStop(0.28, 'rgba(255,140,0,0.8)');
-        rb.addColorStop(0.42, 'rgba(255,230,0,0.84)');
-        rb.addColorStop(0.56, 'rgba(0,245,160,0.8)');
-        rb.addColorStop(0.70, 'rgba(0,217,245,0.82)');
-        rb.addColorStop(0.84, 'rgba(185,77,255,0.75)');
-        rb.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = rb;
-        ctx.beginPath();
-        ctx.ellipse(x, y - 4, flareW * 0.52, flareH * 0.72, -0.03, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    if (p > 0.15 && Math.random() < 0.65) {
-      this.emitFromSeam(x, y, rarity, ['SSR', 'UR', 'EX'].includes(rarity) ? 3 : 2, slitWidth);
+    if (p > 0.15 && Math.random() < 0.6) {
+      this.emitFromSegment({ x: ax, y: ay }, { x: bx, y: by }, rarity, ['SSR', 'UR', 'EX'].includes(rarity) ? 3 : 2);
     }
 
     ctx.restore();
@@ -486,7 +440,6 @@ export class PackStageController {
     this.summary = null;
     this.progress = 0;
     this.opened = false;
-    this.dragging = false;
     this.revealedSet = new Set();
     this._keyHandler = (e) => {
       if (!this.root.classList.contains('active')) return;
@@ -502,7 +455,10 @@ export class PackStageController {
     window.addEventListener('keydown', this._keyHandler);
   }
 
-  open({ pack, cards, summary, canNext1, canNext10, instantReveal = false }) {
+  // startProgress > 0: the tape was already partly torn on the home box; continue from there
+  open({ pack, cards, summary, canNext1, canNext10, startProgress = 0 }) {
+    cancelAnimationFrame(this._beamRaf);
+    this.lightFx?.stop();
     this.pack = pack;
     this.cards = cards;
     this.summary = summary;
@@ -511,32 +467,15 @@ export class PackStageController {
     this.maxRarity = getHighestRarity(cards);
     this.progress = 0;
     this.opened = false;
-    this.dragging = false;
     this.revealedSet = new Set();
 
     const pal = LIGHT_PALETTES[this.maxRarity] || LIGHT_PALETTES.N;
-    const stripFillBg = pal.stripBg || `linear-gradient(90deg, ${pal.outer}, ${pal.mid}, ${pal.core})`;
+    const isMulti = cards.length > 1;
     const bonusPackText = (summary.bonusPacks || [])
       .map((bp) => `+${bp.qty} ${getPackById(bp.id).name}`)
       .join(' · ');
-
-    // Authentic Cardboard Paper Tear-Strip mounted directly flush on the 3D box front face!
-    const tearStripHtml = `
-      <div class="paper-tear-onbox" id="zipperTrack">
-        <div class="paper-exposed-glow" id="dragMeterFill"></div>
-        <div class="paper-strip-remain" id="paperRemain">
-          <span class="paper-strip-perf-top"></span>
-          <span class="paper-strip-text">${uiIcon('scissors', 'strip-sci-ico')} 沿虚线撕开</span>
-          <span class="paper-strip-perf-bot"></span>
-        </div>
-        <div class="paper-peel-tail" id="paperPeelTail"></div>
-        <div class="paper-pull-ear" id="zipperSlider" role="slider" aria-label="拉动盲盒易撕纸条">
-          <span class="ear-notch"></span>
-          <span class="ear-txt">撕</span>
-          ${uiIcon('chevronsRight', 'ear-arr-ico')}
-        </div>
-      </div>
-    `;
+    const medalNames = summary.newMedals.map((m) => m.name).join('、');
+    const medalOrundum = summary.newMedals.reduce((sum, m) => sum + (m.rewardOrundum || 0), 0);
 
     this.root.innerHTML = `
       <div class="stage-backdrop" data-rarity="${this.maxRarity}"></div>
@@ -548,51 +487,43 @@ export class PackStageController {
         <div class="stage-topbar">
           <div class="stage-title-group">
             <span class="stage-tag">${pack.en}</span>
-            <span class="stage-title">${pack.name} · ${cards.length > 1 ? '十连开盒' : '单次开盒'}</span>
+            <span class="stage-title">${pack.name}${isMulti ? ' · 十连' : ''}</span>
           </div>
-          <div class="stage-top-actions">
-            <button class="stage-ghost-btn" id="stageQuickOpen">撕开纸条 (Space)</button>
-            <button class="stage-ghost-btn" id="stageSkipBtn">跳过</button>
-          </div>
+          <button class="stage-ghost-btn" id="stageSkipBtn">跳过</button>
         </div>
 
         <div class="bag-phase" id="bagPhase">
-          <div class="stage-box3d-host ${this.maxRarity === 'UR' ? 'ur-cavity-rainbow' : ''}" id="packBagWrap" style="--cav-core:${pal.core};--cav-mid:${pal.mid};--cav-out:${pal.outer};--tear-glow-bg:${stripFillBg};--tear-glow-col:${pal.mid};">
+          <div class="stage-box3d-host ${this.maxRarity === 'UR' ? 'ur-cavity-rainbow' : ''}" id="packBagWrap" style="--cav-core:${pal.core};--cav-mid:${pal.mid};--cav-out:${pal.outer};">
             ${renderBox3DHtml(pack, {
               idSuffix: 'stg',
-              countBadge: cards.length > 1 ? '10 枚入' : '1 枚入',
+              countBadge: isMulti ? '10 枚入' : '1 枚入',
               isStage: true,
+              tearable: true,
               cubeId: 'stageCube',
               lidId: 'stageLid',
               cavityId: 'stageCavity',
-              tearStripHtml,
             })}
           </div>
+          <div class="bag-hint">按住纸条向右撕开 · 轻点自动撕开</div>
         </div>
 
         <div class="reveal-phase hidden" id="revealPhase">
-          ${this.maxRarity === 'EX' ? `
-            <div class="anomaly-banner">${uiIcon('alert', 'inline-ico')} PRTS // LEVEL 8 OVERRIDE</div>
-          ` : ''}
+          ${this.maxRarity === 'EX' ? `<div class="anomaly-banner">${uiIcon('alert', 'inline-ico')} PRTS // LEVEL 8 OVERRIDE</div>` : ''}
 
-          <div class="reveal-grid ${cards.length === 1 ? 'single-mode' : 'multi-mode'}" id="revealGrid"></div>
+          <div class="reveal-grid ${isMulti ? 'multi-mode' : 'single-mode'}" id="revealGrid"></div>
 
           <div class="reveal-footer" id="revealFooter">
-            <div class="reward-chips">
-              <span class="reward-chip exp">+${summary.expGained} EXP${summary.leveledUp ? ` · <strong>LV.${summary.oldLevel}→${summary.newLevel}</strong>` : ''}</span>
-              <span class="reward-chip orundum">+${summary.orundumGained} 合成玉</span>
-              ${summary.staminaGained > 0 ? `<span class="reward-chip stamina-gain">升级 +${summary.staminaGained} 认证盒</span>` : ''}
-              ${bonusPackText ? `<span class="reward-chip bonus-pack">升级赠礼：${bonusPackText}</span>` : ''}
-              ${summary.goldGained > 0 ? `<span class="reward-chip gold">+${summary.goldGained} 黄票</span>` : ''}
+            <div class="reward-line">
+              <span>+${summary.expGained} EXP</span>
+              <span>+${summary.orundumGained} 合成玉</span>
+              ${summary.goldGained > 0 ? `<span>+${summary.goldGained} 黄票</span>` : ''}
+              ${summary.leveledUp ? `<span class="hl">LV.${summary.oldLevel} → ${summary.newLevel}${summary.staminaGained > 0 ? ` · +${summary.staminaGained} 认证盒` : ''}</span>` : ''}
+              ${bonusPackText ? `<span class="hl">${bonusPackText}</span>` : ''}
+              ${summary.newMedals.length ? `<span class="hl" title="${medalNames}">${medalIcon(summary.newMedals[0].icon, 'inline-ico')} 蚀刻章 ×${summary.newMedals.length} (+${medalOrundum}玉)</span>` : ''}
             </div>
-            ${summary.newMedals.length ? `
-              <div class="medal-toast-row">
-                ${summary.newMedals.map((m) => `<span class="medal-toast">${medalIcon(m.icon, 'inline-ico')} 解锁蚀刻章【${m.name}】 (+${m.rewardOrundum}玉)</span>`).join('')}
-              </div>
-            ` : ''}
 
             <div class="reveal-actions">
-              <button class="stage-ghost-btn" id="revealAllBtn">全部翻开</button>
+              ${isMulti ? '<button class="stage-ghost-btn" id="revealAllBtn">全部翻开</button>' : ''}
               ${canNext1 ? `
                 <button class="next-pack-capsule" id="nextPackBtn">
                   <span class="np-star">${uiIcon('spark', 'prts-ico')}</span>
@@ -600,7 +531,7 @@ export class PackStageController {
                   <span class="np-arrow">${uiIcon('arrowRight', 'prts-ico')}</span>
                 </button>
               ` : ''}
-              ${canNext10 ? `<button class="next-ten-capsule" id="nextTenBtn">再来十连 ×10</button>` : ''}
+              ${canNext10 ? '<button class="next-ten-capsule" id="nextTenBtn">十连 ×10</button>' : ''}
               <button class="stage-ghost-btn" id="closeStageBtn">返回</button>
             </div>
           </div>
@@ -610,49 +541,46 @@ export class PackStageController {
 
     document.body.classList.add('stage-open');
     this.root.classList.add('active');
-    const canvas = this.root.querySelector('.stage-canvas');
-    this.lightFx = new VolumetricLightEngine(canvas);
+    this.lightFx = new VolumetricLightEngine(this.root.querySelector('.stage-canvas'));
 
     this._cacheStageRefs();
     this._bindInteractions();
     this._renderCardsFaceDown();
 
-    if (instantReveal) {
-      this.autoTearStrip(0.08);
+    if (startProgress > 0) {
+      this._setProgress(startProgress);
+      this.autoTearStrip();
     }
   }
 
   _cacheStageRefs() {
+    const q = (sel) => this.root.querySelector(sel);
     this._refs = {
-      track: this.root.querySelector('#zipperTrack'),
-      slider: this.root.querySelector('#zipperSlider'),
-      meter: this.root.querySelector('#dragMeterFill'),
-      paperRemain: this.root.querySelector('#paperRemain'),
-      peelTail: this.root.querySelector('#paperPeelTail'),
-      topCap: this.root.querySelector('#stageLid'),
-      cube: this.root.querySelector('#stageCube'),
-      cavity: this.root.querySelector('#stageCavity'),
-      boxWrap: this.root.querySelector('#packBagWrap'),
+      host: q('#packBagWrap'),
+      scene: q('#packBagWrap .box3d-scene'),
+      cube: q('#stageCube'),
+      cap: q('#stageLid'),
+      cavity: q('#stageCavity'),
+      sideTape: q('[data-tape-side]'),
+      ribbon: q('[data-ribbon]'),
+      seamL: q('[data-seam="l"]'),
+      seamR: q('[data-seam="r"]'),
     };
   }
 
-  _getTearSeamPoint() {
-    const track = this._refs?.track;
-    if (!track) return { x: window.innerWidth / 2, y: window.innerHeight * 0.36, w: 120 };
-    const r = track.getBoundingClientRect();
-    const slitW = Math.max(24, r.width * this.progress);
-    return {
-      x: r.left + slitW * 0.5,
-      y: r.top + r.height * 0.5,
-      w: slitW,
-    };
+  // Projected screen positions of the seam's two ends (zero-size markers inside the 3D front face)
+  _getSeamEnds() {
+    const { seamL, seamR } = this._refs;
+    const l = seamL.getBoundingClientRect();
+    const r = seamR.getBoundingClientRect();
+    return { l: { x: l.left, y: l.top }, r: { x: r.left, y: r.top } };
   }
 
   _triggerCutIn(rarity, subtitle = '') {
     if (rarity !== 'EX') return;
     const el = this.root.querySelector('#rarityCutin');
     if (!el) return;
-    el.className = `rarity-cutin active cutin-EX`;
+    el.className = 'rarity-cutin active cutin-EX';
     el.innerHTML = `
       <div class="cutin-slash"></div>
       <div class="cutin-text">
@@ -665,76 +593,36 @@ export class PackStageController {
   }
 
   _bindInteractions() {
-    const { track, slider, boxWrap } = this._refs;
-    const quickBtn = this.root.querySelector('#stageQuickOpen');
-    const skipBtn = this.root.querySelector('#stageSkipBtn');
+    const { host } = this._refs;
+    let drag = null;
 
-    let trackRect = null;
-    const updateFromClientX = (clientX) => {
-      if (this.opened || !track) return;
-      if (!trackRect) trackRect = track.getBoundingClientRect();
-      const raw = (clientX - (trackRect.left + 14)) / Math.max(1, trackRect.width - 28);
-      const next = Math.max(this.progress, Math.min(1, raw));
-      if (next > this.progress + 0.004) this._setProgress(next);
-    };
-
-    let boxDragStart = null;
-    const onBoxDown = (e) => {
-      if (this.opened || e.target.closest('#zipperTrack')) return;
-      boxDragStart = { x: e.clientX, y: e.clientY };
-    };
-    const onBoxMove = (e) => {
-      if (!boxDragStart || this.opened) return;
-      const dx = Math.max(0, e.clientX - boxDragStart.x);
-      const p = Math.max(this.progress, Math.min(1, dx / 155));
-      if (p > this.progress + 0.005) this._setProgress(p);
-    };
-    const onBoxUp = (e) => {
-      if (!boxDragStart) return;
-      const dx = Math.abs(e.clientX - boxDragStart.x);
-      const dy = Math.abs(e.clientY - boxDragStart.y);
-      boxDragStart = null;
-      if (!this.opened && (this.progress >= 0.42 || (dx < 10 && dy < 10))) {
-        this.autoTearStrip();
-      }
-    };
-
-    const onSliderDown = (e) => {
+    // Drag anywhere on the box: horizontal travel across the projected seam width = tear progress
+    const onDown = (e) => {
       if (this.opened) return;
-      e.stopPropagation();
-      this.dragging = true;
-      trackRect = track.getBoundingClientRect();
-      slider.setPointerCapture?.(e.pointerId);
-      slider.classList.add('dragging');
-      updateFromClientX(e.clientX);
+      const { l, r } = this._getSeamEnds();
+      drag = { x: e.clientX, y: e.clientY, start: this.progress, span: Math.max(60, r.x - l.x) };
+      host.setPointerCapture?.(e.pointerId);
+      host.classList.add('dragging');
     };
-    const onPointerMove = (e) => {
-      if (this.dragging && !this.opened) updateFromClientX(e.clientX);
-      else if (boxDragStart && !this.opened) onBoxMove(e);
+    const onMove = (e) => {
+      if (!drag || this.opened) return;
+      const next = drag.start + Math.max(0, e.clientX - drag.x) / drag.span;
+      if (next > this.progress + 0.003) this._setProgress(Math.min(1, next));
     };
-    const onPointerUp = (e) => {
-      if (this.dragging) {
-        this.dragging = false;
-        trackRect = null;
-        slider.classList.remove('dragging');
-        if (!this.opened && this.progress >= 0.45) this.autoTearStrip();
-      }
-      if (boxDragStart) onBoxUp(e);
+    const onUp = (e) => {
+      if (!drag) return;
+      const moved = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+      drag = null;
+      host.classList.remove('dragging');
+      if (!this.opened && (this.progress >= 0.4 || moved < 10)) this.autoTearStrip();
     };
 
-    slider.addEventListener('pointerdown', onSliderDown);
-    track.addEventListener('pointerdown', onSliderDown);
-    boxWrap.addEventListener('pointerdown', onBoxDown);
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
+    host.addEventListener('pointerdown', onDown);
+    host.addEventListener('pointermove', onMove);
+    host.addEventListener('pointerup', onUp);
+    host.addEventListener('pointercancel', () => { drag = null; host.classList.remove('dragging'); });
 
-    this._cleanupDrag = () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-    };
-
-    quickBtn.addEventListener('click', () => { if (!this.opened) this.autoTearStrip(); });
-    skipBtn.addEventListener('click', () => {
+    this.root.querySelector('#stageSkipBtn').addEventListener('click', () => {
       if (!this.opened) this._triggerOpen(true);
       else this.revealAllCards();
     });
@@ -742,64 +630,29 @@ export class PackStageController {
 
   _setProgress(p) {
     this.progress = Math.max(0, Math.min(1, p));
-    const { slider, meter, paperRemain, peelTail, topCap, cube, cavity } = this._refs;
-    const pct = this.progress * 100;
+    const prog = this.progress;
+    setBoxTearPose(this._refs.scene, prog);
+    this._refs.cube.style.transform = `rotateX(${(-14 - prog * 4).toFixed(1)}deg) rotateY(${(-28 + prog * 6).toFixed(1)}deg)`;
 
-    // 1. Rip the cardboard paper tear-strip horizontally from left to right!
-    if (slider) slider.style.left = `calc(${pct.toFixed(1)}% - ${(this.progress * 38).toFixed(1)}px)`;
-    if (meter) meter.style.width = `${pct.toFixed(1)}%`;
-    if (paperRemain) paperRemain.style.left = `${pct.toFixed(1)}%`;
-
-    // 2. Grow & curl the torn-off cardboard paper ribbon tail peeling outward behind the ear!
-    if (peelTail) {
-      const tailW = Math.min(92, this.progress * 115);
-      const tailRot = 8 + this.progress * 18;
-      peelTail.style.left = `calc(${pct.toFixed(1)}% - ${(this.progress * 38).toFixed(1)}px)`;
-      peelTail.style.width = `${tailW.toFixed(1)}px`;
-      peelTail.style.opacity = this.progress > 0.03 ? '1' : '0';
-      peelTail.style.transform = `translateY(${(this.progress * 8).toFixed(1)}px) rotate(${tailRot.toFixed(1)}deg)`;
-    }
-
-    // 3. Shear the top tear-off collar cap slightly along the perforated split (NO shoebox lid hinge!)
-    if (topCap) {
-      const liftY = -(this.progress * 9);
-      const shearZ = -(this.progress * 4.5);
-      topCap.style.transform = `translate3d(${(this.progress * 3).toFixed(1)}px, ${liftY.toFixed(1)}px, 0) rotateZ(${shearZ.toFixed(2)}deg)`;
-    }
-    if (cube) {
-      const rx = 8 + this.progress * 4;
-      const ry = -16 + this.progress * 8;
-      cube.style.transform = `rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
-    }
-    if (cavity) {
-      cavity.style.opacity = Math.min(1, this.progress * 1.45).toFixed(2);
-    }
-
-    // 4. Drive real additive Canvas Volumetric God-Rays straight out of the horizontal tear slit!
-    const seam = this._getTearSeamPoint();
+    const { l, r } = this._getSeamEnds();
     this.lightFx?.setVolumetricBeam({
-      active: this.progress > 0.04,
-      x: seam.x,
-      y: seam.y,
-      slitWidth: seam.w,
-      power: Math.pow(this.progress, 0.85) * 1.15,
+      active: prog > 0.03,
+      a: l,
+      b: { x: l.x + (r.x - l.x) * prog, y: l.y + (r.y - l.y) * prog },
+      power: Math.pow(prog, 0.85) * 1.1,
       rarity: this.maxRarity,
     });
 
-    sound.playZipperTick(this.progress, this.maxRarity);
-
-    if (this.progress >= 0.85 && !this.opened) {
-      this._triggerOpen(false);
-    }
+    sound.playZipperTick(prog, this.maxRarity);
+    if (prog >= 0.96 && !this.opened) this._triggerOpen(false);
   }
 
-  autoTearStrip(stepSize = 0.044) {
+  autoTearStrip(stepSize = 0.035) {
     if (this.opened) return;
     const step = () => {
       if (this.opened) return;
-      const next = Math.min(1, this.progress + stepSize);
-      this._setProgress(next);
-      if (!this.opened && next < 0.86) requestAnimationFrame(step);
+      this._setProgress(this.progress + stepSize);
+      if (!this.opened) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }
@@ -807,65 +660,67 @@ export class PackStageController {
   _triggerOpen(skipDelay = false) {
     if (this.opened) return;
     this.opened = true;
-    this.dragging = false;
-    this._cleanupDrag?.();
 
-    const { topCap, boxWrap } = this._refs;
+    const { host, scene, cap, cavity, ribbon, sideTape } = this._refs;
     const flash = this.root.querySelector('.stage-flash');
     const sunburst = this.root.querySelector('#stageSunburst');
     const pal = LIGHT_PALETTES[this.maxRarity] || LIGHT_PALETTES.N;
+    const isHigh = ['SSR', 'UR', 'EX'].includes(this.maxRarity);
 
-    // Top tear-cap rips completely off and flies away cleanly!
-    topCap?.classList.add('torn-off');
+    scene.style.setProperty('--tear', '100%');
+    scene.style.setProperty('--wedge-h', '0px');
+    sideTape.style.opacity = '0';
+    cavity.style.opacity = '1';
+    cap.classList.add('torn-off');
+    ribbon.classList.add('flung');
     sound.playPackOpen(this.maxRarity);
 
-    const seam = this._getTearSeamPoint();
-    if (this.lightFx) {
-      this.lightFx.setVolumetricBeam({
-        active: true,
-        x: seam.x,
-        y: seam.y,
-        slitWidth: Math.max(180, seam.w),
-        power: 1.4,
-        rarity: this.maxRarity,
-      });
-      this.lightFx.emitBurst(seam.x, seam.y, this.maxRarity);
-      if (['SSR', 'UR', 'EX'].includes(this.maxRarity)) {
-        this.lightFx.setAmbient(this.maxRarity);
-      }
-    }
+    const { l, r } = this._getSeamEnds();
+    this.lightFx?.emitBurst((l.x + r.x) / 2, (l.y + r.y) / 2, this.maxRarity);
+    if (isHigh) this.lightFx?.setAmbient(this.maxRarity);
 
-    boxWrap?.classList.add('opened-out');
-    if (['SSR', 'UR', 'EX'].includes(this.maxRarity)) {
+    if (isHigh) {
       this.root.classList.add('shake-heavy');
       sunburst?.classList.add('active');
       if (this.maxRarity === 'EX') this._triggerCutIn(this.maxRarity);
     } else {
       this.root.classList.add('shake-light');
     }
-
     flash.style.setProperty('--flash-color', pal.mid);
     flash.classList.add('flash-go');
 
+    // Let the light play before swapping to the cards
     const delay = skipDelay
-      ? (['SSR', 'UR', 'EX'].includes(this.maxRarity) ? 460 : 140)
-      : (['UR', 'EX'].includes(this.maxRarity) ? 840 : this.maxRarity === 'SSR' ? 700 : 440);
+      ? (isHigh ? 500 : 200)
+      : ({ UR: 1300, EX: 1300, SSR: 1100, SR: 900 }[this.maxRarity] || 750);
 
+    // Cap gone: light pours out of the whole opening. Re-measure the rim every frame so the beam
+    // follows the box through the shake and fade-out, hold full power briefly, then ease to zero.
+    const beamStart = performance.now();
+    const followBeam = () => {
+      const k = Math.min(1, (performance.now() - beamStart) / delay);
+      if (k >= 1 || !this.lightFx) return;
+      const fade = k < 0.3 ? 1 : Math.pow(1 - (k - 0.3) / 0.7, 1.6);
+      const ends = this._getSeamEnds();
+      this.lightFx.setVolumetricBeam({ active: true, a: ends.l, b: ends.r, power: 1.4 * fade, rarity: this.maxRarity });
+      this._beamRaf = requestAnimationFrame(followBeam);
+    };
+    followBeam();
+
+    setTimeout(() => host.classList.add('opened-out'), Math.max(0, delay - 280));
     setTimeout(() => {
       if (!this.root.classList.contains('active')) return;
+      // stop the follower before hiding the box, otherwise it would measure a hidden (0,0) rim
+      cancelAnimationFrame(this._beamRaf);
       this.lightFx?.setVolumetricBeam({ active: false, power: 0 });
       this.root.querySelector('#bagPhase')?.classList.add('hidden');
       this.root.querySelector('#revealPhase')?.classList.remove('hidden');
-      this.root.querySelector('#stageQuickOpen')?.classList.add('hidden');
       const skipBtn = this.root.querySelector('#stageSkipBtn');
-      if (skipBtn) skipBtn.textContent = '全部翻开';
+      if (this.cards.length > 1) skipBtn.textContent = '全部翻开';
+      else skipBtn.classList.add('hidden');
 
-      if (this.summary.leveledUp && !['SSR', 'UR', 'EX'].includes(this.maxRarity)) {
-        setTimeout(() => sound.playLevelUp(), 220);
-      }
-      if (this.cards.length === 1) {
-        setTimeout(() => this._flipCardIndex(0, false), 150);
-      }
+      if (this.summary.leveledUp && !isHigh) setTimeout(() => sound.playLevelUp(), 220);
+      if (this.cards.length === 1) setTimeout(() => this._flipCardIndex(0, false), 150);
     }, delay);
   }
 
@@ -889,7 +744,6 @@ export class PackStageController {
                   <polygon points="30,15 45,30 30,45 15,30" fill="currentColor" opacity="0.8"/>
                 </svg>
               </div>
-              <div class="card-back-label">${card.rarity === 'UR' ? 'MYTHIC SIGNAL' : card.rarity === 'SSR' ? 'GOLD SIGNAL' : 'PRTS SEALED'}</div>
               <div class="card-back-tap">点击揭晓</div>
             </div>
 
@@ -926,13 +780,24 @@ export class PackStageController {
                 </div>
               </div>
 
-              <div class="card-exams-mini">
-                ${card.exams.slice(0, 6).map((g, gi) => `
-                  <span class="mini-exam grade-${g === '■■' ? 'redacted' : g}">
-                    <em>${['物','机','耐','策','技','源'][gi]}</em><b>${g}</b>
-                  </span>
-                `).join('')}
-              </div>
+              ${this.cards.length === 1 ? `
+                <div class="card-stats-single">
+                  <div class="css-radar">${buildRadarSvg(card.exams)}</div>
+                  <div class="css-grades">
+                    ${card.mathBreakdown.items.slice(0, 6).map((it) => `
+                      <span class="css-chip grade-${it.grade === '■■' ? 'redacted' : it.grade}"><em>${it.label.slice(0, 4)}</em><b>${it.grade}</b></span>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : `
+                <div class="card-exams-mini">
+                  ${card.exams.slice(0, 6).map((g, gi) => `
+                    <span class="mini-exam grade-${g === '■■' ? 'redacted' : g}">
+                      <em>${['物','机','耐','策','技','源'][gi]}</em><b>${g}</b>
+                    </span>
+                  `).join('')}
+                </div>
+              `}
 
               <div class="card-bottom-hint">点击查看档案 · 悬浮/长按看排名</div>
             </div>
@@ -1005,12 +870,13 @@ export class PackStageController {
         void this.root.offsetWidth;
         this.root.classList.add('shake-heavy');
       } else {
-        this.lightFx.emitFromSeam(cx, cy, card.rarity, 12, 48);
+        this.lightFx.emitFromSegment({ x: cx - r.width * 0.3, y: cy }, { x: cx + r.width * 0.3, y: cy }, card.rarity, 12);
       }
     }
 
     if (this.revealedSet.size === this.cards.length) {
       this.root.querySelector('#revealAllBtn')?.classList.add('hidden');
+      this.root.querySelector('#stageSkipBtn')?.classList.add('hidden');
     }
   }
 
@@ -1027,7 +893,7 @@ export class PackStageController {
 
   close() {
     clearTimeout(this._cutinTimer);
-    this._cleanupDrag?.();
+    cancelAnimationFrame(this._beamRaf);
     this.lightFx?.stop();
     this.lightFx = null;
     document.body.classList.remove('stage-open');

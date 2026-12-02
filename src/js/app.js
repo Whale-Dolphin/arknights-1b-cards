@@ -36,8 +36,9 @@ import {
 import { PackStageController } from './packStage.js';
 import { sound } from './audio.js';
 import { getCardPixelPortrait } from './pixelArt.js';
-import { getPackCoverSvg, renderBox3DHtml } from './packCovers.js';
+import { getPackCoverSvg, renderBox3DHtml, setBoxTearPose } from './packCovers.js';
 import { uiIcon, medalIcon } from './icons.js';
+import { buildRadarSvg } from './radar.js';
 
 let sim = null;
 let state = null;
@@ -225,7 +226,7 @@ function renderHeader() {
     const pack = getPackById(selectedPackId);
     if (pack.usesStamina) {
       const nextRegen = state.stamina >= STAMINA_MAX
-        ? `标准通行盒已满 (${state.stamina}/${STAMINA_MAX}) · 右滑纸条或轻点拆盒`
+        ? `标准通行盒已满 (${state.stamina}/${STAMINA_MAX}) · 按住撕带右拉直接开`
         : `恢复中 ${formatCountdown(remMs)} 后 +1 · 右滑纸条直接拆盒`;
       const nextPile = `×${state.stamina}`;
       if (hdrCache.regenText !== nextRegen) {
@@ -282,13 +283,13 @@ function checkPackAffordability(pack, count) {
   };
 }
 
-function executePull(packId, count, instantReveal = false) {
+function executePull(packId, count, startProgress = 0) {
   const pack = getPackById(packId);
   const actualCount = pack.singleOnly ? 1 : count;
   const check = checkPackAffordability(pack, actualCount);
   if (!check.ok) {
     showToast('资源不足！点击右上角补给箱领取免费补给即可继续畅抽。', 'warn');
-    return;
+    return false;
   }
 
   if (check.useStam > 0) {
@@ -321,8 +322,9 @@ function executePull(packId, count, instantReveal = false) {
     summary,
     canNext1,
     canNext10,
-    instantReveal,
+    startProgress,
   });
+  return true;
 }
 
 // ============================================================
@@ -336,8 +338,8 @@ function getHomePackMeta(pack) {
   const invCount = pack.usesStamina ? state.stamina : (state.packInventory[pack.id] || 0);
   const regenLine = pack.usesStamina
     ? (state.stamina >= STAMINA_MAX
-      ? `标准通行盒已满 (${state.stamina}/${STAMINA_MAX}) · 右滑纸条或轻点拆盒`
-      : `恢复中 ${formatCountdown(remMs)} 后 +1 · 右滑纸条直接拆盒`)
+      ? `标准通行盒已满 (${state.stamina}/${STAMINA_MAX}) · 按住撕带右拉直接开`
+      : `恢复中 ${formatCountdown(remMs)} 后 +1`)
     : `${pack.subtitle} · ${invCount > 0 ? `持有 ${invCount} 盒` : `${pack.costOrundum} 合成玉/盒`}`;
   return { check1, check10, invCount, regenLine };
 }
@@ -379,6 +381,7 @@ function updateTerminalPack(scrollTray = true) {
       idSuffix: 'home',
       countBadge: '1 枚入',
       isStage: false,
+      tearable: true,
       cubeId: 'homeCube',
       lidId: 'homeLid',
       cavityId: 'homeCavity',
@@ -399,11 +402,11 @@ function updateTerminalPack(scrollTray = true) {
     btnsHost.innerHTML = renderTerminalButtonsHtml(pack, check1, check10);
     $('#btnPull1')?.addEventListener('click', () => {
       sound.playClick();
-      executePull(selectedPackId, 1, false);
+      executePull(selectedPackId, 1);
     });
     $('#btnPull10')?.addEventListener('click', () => {
       sound.playClick();
-      executePull(selectedPackId, 10, false);
+      executePull(selectedPackId, 10);
     });
   }
 
@@ -452,16 +455,13 @@ function renderTerminal() {
         <div class="floating-pack-column">
           <div class="pack-interactive-wrap" id="homePackWrap">
             <div class="box-ambient-aura"></div>
-            <div class="home-seal-zone" id="homeSealZone">
-              <div class="seal-hint-dot"></div>
-              <div class="home-tear-glow" id="homeTearGlow"></div>
-            </div>
 
             <div class="home-foil-card home-box3d-mount" id="homeFoilCard">
               ${renderBox3DHtml(pack, {
                 idSuffix: 'home',
                 countBadge: '1 枚入',
                 isStage: false,
+                tearable: true,
                 cubeId: 'homeCube',
                 lidId: 'homeLid',
                 cavityId: 'homeCavity',
@@ -530,111 +530,97 @@ function renderTerminal() {
 
   $('#btnPull1')?.addEventListener('click', () => {
     sound.playClick();
-    executePull(selectedPackId, 1, false);
+    executePull(selectedPackId, 1);
   });
   $('#btnPull10')?.addEventListener('click', () => {
     sound.playClick();
-    executePull(selectedPackId, 10, false);
+    executePull(selectedPackId, 10);
   });
 
-  // rAF-throttled 3D ORBIT + DIRECT HORIZONTAL TEAR-STRIP DRAG + TAP-TO-OPEN
+  // Home box gestures:
+  //   - drag right starting on the upper part (tape zone): tear in place; past 40% (or to the end) the pull
+  //     is committed and the stage continues from the same progress; released earlier it springs back free
+  //   - horizontal swipe elsewhere: switch pack;  tap: open the stage untorn;  hover: tilt
   const wrap = $('#homePackWrap');
-  const tearGlow = $('#homeTearGlow');
   let wrapRect = null;
   let orbitRaf = 0;
   let lastPointer = null;
-  let dragStartX = null;
-  let dragStartY = null;
-  let tearing = false;
-  let tearPct = 0;
+  let drag = null;
 
-  const resetHomeTear = () => {
-    dragStartX = null;
-    dragStartY = null;
-    tearing = false;
-    wrap?.classList.remove('tearing');
-    if (tearGlow) tearGlow.style.width = '0%';
-    const topCap = $('#homeLid');
-    if (topCap) topCap.style.transform = '';
+  const homeScene = () => $('#homeFoilCard .box3d-scene');
+  const seamSpan = () => {
+    const l = $('#homeFoilCard [data-seam="l"]').getBoundingClientRect();
+    const r = $('#homeFoilCard [data-seam="r"]').getBoundingClientRect();
+    return Math.max(60, r.left - l.left);
+  };
+  const resetTear = () => {
+    const scene = homeScene();
+    if (scene) setBoxTearPose(scene, 0);
+    wrap.classList.remove('tearing');
+  };
+  const commitTear = (prog) => {
+    drag = null;
+    wrap.classList.remove('tearing');
+    // a successful pull re-renders the home box; a refused one leaves it half-torn, so reset it
+    if (!executePull(selectedPackId, 1, prog)) resetTear();
   };
 
   if (wrap) {
-    wrap.addEventListener('pointerenter', () => {
-      wrapRect = wrap.getBoundingClientRect();
-    });
-
     wrap.addEventListener('pointerdown', (e) => {
       wrapRect = wrap.getBoundingClientRect();
       const relY = (e.clientY - wrapRect.top) / wrapRect.height;
-      dragStartX = e.clientX;
-      dragStartY = e.clientY;
-      tearing = relY < 0.34;
-      tearPct = 0;
-      if (tearing) {
-        wrap.setPointerCapture?.(e.pointerId);
-        wrap.classList.add('tearing');
-      }
+      drag = { x: e.clientX, y: e.clientY, onTape: relY < 0.32, tearing: false, prog: 0, span: seamSpan() };
+      wrap.setPointerCapture?.(e.pointerId);
     });
 
     wrap.addEventListener('pointermove', (e) => {
-      const r = wrapRect || wrap.getBoundingClientRect();
-      if (dragStartX === null) {
-        lastPointer = { x: e.clientX, y: e.clientY };
-        if (orbitRaf) return;
-        orbitRaf = requestAnimationFrame(() => {
-          orbitRaf = 0;
-          if (!lastPointer) return;
-          const cube = $('#homeCube');
-          if (!cube) return;
-          const px = (lastPointer.x - r.left) / r.width;
-          const py = (lastPointer.y - r.top) / r.height;
-          const rx = 8 + (0.5 - py) * 20;
-          const ry = -18 + (px - 0.5) * 34;
-          cube.style.transform = `rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
-        });
+      if (drag) {
+        const dx = e.clientX - drag.x;
+        if (drag.onTape && !drag.tearing && dx > 8 && Math.abs(dx) > Math.abs(e.clientY - drag.y)) {
+          drag.tearing = true;
+          wrap.classList.add('tearing');
+        }
+        if (drag.tearing) {
+          drag.prog = Math.min(1, Math.max(0, dx / drag.span));
+          setBoxTearPose(homeScene(), drag.prog);
+          sound.playZipperTick(drag.prog, 'N');
+          if (drag.prog >= 0.96) commitTear(drag.prog);
+        }
         return;
       }
-
-      if (tearing) {
-        const dx = Math.max(0, e.clientX - dragStartX);
-        tearPct = Math.min(1, dx / (r.width * 0.68));
-        if (tearGlow) tearGlow.style.width = `${(tearPct * 100).toFixed(1)}%`;
-        const topCap = $('#homeLid');
-        if (topCap) {
-          topCap.style.transform = `translate3d(${(tearPct * 3).toFixed(1)}px, ${(-tearPct * 8).toFixed(1)}px, 0) rotateZ(${(-tearPct * 4).toFixed(2)}deg)`;
-        }
-        if (tearPct > 0.08) sound.playZipperTick(tearPct, 'SR');
-        if (tearPct >= 0.78) {
-          resetHomeTear();
-          executePull(selectedPackId, 1, true);
-        }
-      }
+      lastPointer = { x: e.clientX, y: e.clientY };
+      if (orbitRaf) return;
+      orbitRaf = requestAnimationFrame(() => {
+        orbitRaf = 0;
+        const cube = $('#homeCube');
+        if (!cube || !lastPointer) return;
+        const r = wrapRect || (wrapRect = wrap.getBoundingClientRect());
+        const px = (lastPointer.x - r.left) / r.width;
+        const py = (lastPointer.y - r.top) / r.height;
+        cube.style.transform = `rotateX(${(-14 + (0.5 - py) * 14).toFixed(1)}deg) rotateY(${(-26 + (px - 0.5) * 30).toFixed(1)}deg)`;
+      });
     });
 
     wrap.addEventListener('pointerup', (e) => {
-      if (dragStartX === null) return;
-      const dx = e.clientX - dragStartX;
-      const dy = e.clientY - dragStartY;
-      const wasTearing = tearing;
-      const pct = tearPct;
-      resetHomeTear();
-
-      if (wasTearing && pct >= 0.42) {
-        executePull(selectedPackId, 1, true);
-        return;
-      }
-      if (!wasTearing && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+      if (!drag) return;
+      const { x, y, tearing, prog } = drag;
+      const dx = e.clientX - x;
+      const dy = e.clientY - y;
+      drag = null;
+      if (tearing) {
+        if (prog >= 0.4) commitTear(prog);
+        else resetTear();
+      } else if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
         switchPack(dx < 0 ? 1 : -1);
-        return;
-      }
-      if (Math.hypot(dx, dy) < 12) {
+      } else if (Math.hypot(dx, dy) < 12) {
         sound.playClick();
-        executePull(selectedPackId, 1, false);
+        executePull(selectedPackId, 1);
       }
     });
 
-    wrap.addEventListener('pointercancel', resetHomeTear);
+    wrap.addEventListener('pointercancel', () => { drag = null; resetTear(); });
     wrap.addEventListener('pointerleave', () => {
+      if (drag) return; // pointer capture keeps the drag alive outside the box
       wrapRect = null;
       lastPointer = null;
       const cube = $('#homeCube');
@@ -1247,32 +1233,6 @@ function renderActiveTab() {
 // Card Detail Modal (Hover / Long-Press 6-Stat Popovers)
 // ============================================================
 
-function buildRadarSvg(exams) {
-  const gradeScore = { '缺陷': 0.22, '普通': 0.4, '标准': 0.58, '优良': 0.78, '卓越': 0.94, '■■': 1.0 };
-  const cx = 100, cy = 100, R = 68;
-  const pts = (arr) => arr.map((v, i) => {
-    const a = -Math.PI / 2 + (i * Math.PI * 2) / 6;
-    return `${(cx + Math.cos(a) * R * v).toFixed(1)},${(cy + Math.sin(a) * R * v).toFixed(1)}`;
-  }).join(' ');
-  const vals = exams.map((g) => gradeScore[g] || 0.55);
-  const labels = ['物理', '机动', '耐受', '战术', '技巧', '源石'].map((lbl, i) => {
-    const a = -Math.PI / 2 + (i * Math.PI * 2) / 6;
-    return { x: cx + Math.cos(a) * (R + 16), y: cy + Math.sin(a) * (R + 15), lbl };
-  });
-
-  return `
-    <svg viewBox="0 0 200 200" class="radar-svg">
-      ${[0.25, 0.5, 0.75, 1].map((s) => `<polygon points="${pts([s, s, s, s, s, s])}" class="radar-grid"/>`).join('')}
-      ${[0, 1, 2, 3, 4, 5].map((i) => {
-        const a = -Math.PI / 2 + (i * Math.PI * 2) / 6;
-        return `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(a) * R).toFixed(1)}" y2="${(cy + Math.sin(a) * R).toFixed(1)}" class="radar-axis"/>`;
-      }).join('')}
-      <polygon points="${pts(vals)}" class="radar-poly"/>
-      ${labels.map((p) => `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" class="radar-label">${p.lbl}</text>`).join('')}
-    </svg>
-  `;
-}
-
 function openCardDetailModal(card) {
   const mb = card.mathBreakdown;
   const meanLn = mb.items.reduce((s, it) => s + it.lnRank, 0) / mb.items.length;
@@ -1502,7 +1462,7 @@ async function boot() {
       },
       onPullNext: (count) => {
         stage.close();
-        executePull(selectedPackId, count, false);
+        executePull(selectedPackId, count);
       },
     });
 

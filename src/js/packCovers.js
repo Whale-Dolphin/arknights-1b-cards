@@ -233,15 +233,16 @@ const BOX_SPECS = {
     en: 'SHORT CODENAME PASS',
     tiers: ['N', 'R', 'SR', 'SSR', 'UR'],
     art: `
-      <rect x="61" y="76" width="108" height="80" rx="8" fill="rgba(5,26,22,0.82)" stroke="#6ee7b7" stroke-width="2.2"/>
-      <text x="115" y="118" text-anchor="middle" fill="#ecfdf5" font-size="28" font-weight="900" font-family="monospace">1-2字</text>
-      <g fill="#34d399" opacity="0.9">
-        <rect x="75" y="130" width="4" height="16"/><rect x="83" y="130" width="8" height="16"/>
-        <rect x="95" y="130" width="4" height="16"/><rect x="103" y="130" width="10" height="16"/>
-        <rect x="118" y="130" width="5" height="16"/><rect x="127" y="130" width="8" height="16"/>
-        <rect x="139" y="130" width="6" height="16"/><rect x="149" y="130" width="6" height="16"/>
-      </g>
-    `,
+      <circle cx="115" cy="116" r="54" fill="url(#wGlow_codename)" opacity="0.5"/>
+      <!-- operator ID tag: punched hole + chain, a redacted two-glyph codename, scan line -->
+      <path d="M115 52 L115 70" stroke="#6ee7b7" stroke-width="1.6" stroke-dasharray="3 2.5"/>
+      <path d="M78 74 L152 74 L162 84 L162 154 L152 164 L78 164 L68 154 L68 84 Z" fill="rgba(4,24,20,0.88)" stroke="#6ee7b7" stroke-width="2.2"/>
+      <circle cx="115" cy="84" r="4.2" fill="#03120f" stroke="#6ee7b7" stroke-width="1.6"/>
+      <text x="115" y="104" text-anchor="middle" fill="#6ee7b7" font-size="7.5" font-weight="800" letter-spacing="2.4" font-family="monospace">CODENAME</text>
+      <rect x="84" y="111" width="28" height="28" rx="2" fill="#ecfdf5"/>
+      <rect x="118" y="111" width="28" height="28" rx="2" fill="#ecfdf5" opacity="0.82"/>
+      <rect x="76" y="124" width="78" height="2" fill="#22d3ee" opacity="0.9"/>
+      <rect x="76" y="121" width="78" height="8" fill="#22d3ee" opacity="0.14"/>    `,
   },
   npc: {
     body: ['#4f3812', '#261c0c', '#29120c'],
@@ -364,64 +365,81 @@ export function getPackCoverSvg(theme, pack = null, options = {}) {
 }
 
 /**
- * Renders a REAL 6-Face CSS 3D Arknights Pass Blind Box (transform-style: preserve-3d)
- * with a horizontally tearable perforated top paper strip (NOT a hinged shoebox lid!).
- * Optional `tearStripHtml` mounts directly onto the 3D front face plane so the paper strip
- * moves seamlessly with the 3D box geometry!
+ * 3D pass box = two rigid parts sharing one seam:
+ *   - body: front (cover art) / back / left / right / bottom + an inner light well on its open top
+ *   - cap:  front band / back / left / right / roof, pivoting on the right-front seam corner
+ * The tear tape sits exactly on that seam (top band of the body front + right side), so tearing
+ * it is what physically separates the cap from the body.
+ *
+ * options.tearable: render the draggable tape pieces (stage). Without it the tape is decorative.
  */
 export function renderBox3DHtml(pack, options = {}) {
   const spec = BOX_SPECS[pack.theme] || BOX_SPECS.standard;
   const uid = options.idSuffix || 'b3d';
   const countBadge = options.countBadge || '1 枚入';
-  const isStage = !!options.isStage;
-  const tearStripHtml = options.tearStripHtml || '';
+  const tearable = !!options.tearable;
+  const ids = {
+    cube: options.cubeId || `cube_${uid}`,
+    cap: options.lidId || `cap_${uid}`,
+    cavity: options.cavityId || `cavity_${uid}`,
+  };
+  const tapeText = '<span>PRTS SEAL</span><b>▸</b><span>沿此撕开</span><b>▸</b>'.repeat(3);
 
   return `
-    <div class="box3d-scene ${isStage ? 'is-stage' : ''}" style="--b-acc:${spec.accent};--b-sec:${spec.sec};--b-spine:${spec.spine};--b-lid:${spec.lidTop};--b-body:${spec.body[1]};">
-      <div class="box3d-cube" id="${options.cubeId || 'box3dCube'}">
-        <!-- 1. Glowing Interior Light Well revealed as top tear-cap shears off -->
-        <div class="box3d-cavity" id="${options.cavityId || 'box3dCavity'}"></div>
-
-        <!-- 2. Sealed Top Tear-Off Collar Cap (shears/rips off horizontally when torn!) -->
-        <div class="box3d-top-cap" id="${options.lidId || 'box3dLid'}">
-          <div class="cap-face cap-roof">
-            <span class="lid-top-tag">PRTS // ${spec.code}</span>
-            <span class="cap-mark"></span>
+    <div class="box3d-scene ${options.isStage ? 'is-stage' : ''}" style="--b-acc:${spec.accent};--b-sec:${spec.sec};--b-spine:${spec.spine};--b-lid:${spec.lidTop};--b-body:${spec.body[1]};">
+      <div class="box3d-cube" id="${ids.cube}">
+        <div class="bx-body">
+          <div class="bx-face bx-bottom"></div>
+          <div class="bx-face bx-back"><div class="back-label">RHODES ISLAND<br/>PRTS PASS BOX<br/>${spec.code}</div></div>
+          <div class="bx-face bx-left"><div class="spine-vtext">ARKNIGHTS // PASS · ${spec.code}</div><div class="spine-barcode"></div></div>
+          <div class="bx-face bx-right">
+            <div class="bx-tape bx-tape-side" data-tape-side><div class="bx-tape-print">${tapeText}</div></div>
+            <div class="spine-vtext">${spec.en}</div>
+            <div class="spine-bar-bot"></div>
           </div>
-          <div class="cap-face cap-front-strip">
-            <span class="lip-pull-text">TEAR ALONG LINE // 沿虚线撕开</span>
+          <div class="bx-face bx-cavity" id="${ids.cavity}"></div>
+          <div class="bx-face bx-front">
+            ${getPackCoverSvg(pack.theme, pack, { idSuffix: uid, countBadge })}
+            <div class="box-holo-prism"></div>
+            <div class="bx-wedge" data-wedge></div>
+            <div class="bx-tape" data-tape><div class="bx-tape-print">${tapeText}</div></div>
+            <div class="bx-tab" data-tab><span>撕</span></div>
+            ${tearable ? `
+              <div class="bx-ribbon" data-ribbon><div class="bx-tape-print">${tapeText}</div><i class="bx-ribbon-grip"></i></div>
+              <i class="bx-seam-mark" data-seam="l"></i><i class="bx-seam-mark is-r" data-seam="r"></i>
+            ` : ''}
           </div>
-          <div class="cap-face cap-left-strip"></div>
-          <div class="cap-face cap-right-strip"></div>
         </div>
-
-        <!-- 3. Front Box Face (Full Cover Art + Interactive Paper Tear-Strip Mounted Flush!) -->
-        <div class="box3d-face box3d-front">
-          ${getPackCoverSvg(pack.theme, pack, { idSuffix: uid, countBadge })}
-          <div class="box-holo-prism"></div>
-          ${tearStripHtml}
+        <div class="bx-cap" id="${ids.cap}">
+          <div class="bx-face cap-back"></div>
+          <div class="bx-face cap-left"></div>
+          <div class="bx-face cap-right"></div>
+          <div class="bx-face cap-roof"><span class="cap-roof-mark"></span><span class="cap-roof-txt">ARKNIGHTS</span></div>
+          <div class="bx-face cap-front"><span class="cap-code">PRTS // ${spec.code}</span><span class="cap-mark"></span></div>
         </div>
-
-        <!-- 4. Real 3D Left Spine (Bold Arknights Vertical Spine) -->
-        <div class="box3d-face box3d-left">
-          <div class="spine-bar-top"></div>
-          <div class="spine-vtext">ARKNIGHTS // PASS · ${spec.code}</div>
-          <div class="spine-barcode"></div>
-        </div>
-
-        <!-- 5. Real 3D Right Side Panel -->
-        <div class="box3d-face box3d-right">
-          <div class="spine-bar-top"></div>
-          <div class="spine-vtext">${spec.en}</div>
-          <div class="spine-bar-bot"></div>
-        </div>
-
-        <!-- 6. Real 3D Back & Bottom Faces -->
-        <div class="box3d-face box3d-back">
-          <div class="back-label">RHODES ISLAND<br/>PRTS PASS BOX<br/>${spec.code}</div>
-        </div>
-        <div class="box3d-face box3d-bottom"></div>
       </div>
     </div>
   `;
+}
+
+/**
+ * Poses a box rendered by renderBox3DHtml at tear progress `prog` (0..1): the torn part of the tape leaves
+ * the seam and becomes the ribbon, the cap's left end lifts around its right-front corner, and the light
+ * wedge fills exactly the resulting gap. Shared by the home box and the unboxing stage.
+ */
+export function setBoxTearPose(sceneEl, prog) {
+  const q = (sel) => sceneEl.querySelector(sel);
+  const bw = q('.bx-front').offsetWidth;
+  const angleDeg = prog * 7;
+
+  sceneEl.classList.toggle('tearing', prog > 0);
+  sceneEl.style.setProperty('--tear', `${(prog * 100).toFixed(2)}%`);
+  sceneEl.style.setProperty('--rib-len', `${Math.min(prog * bw * 0.9, bw * 0.42).toFixed(1)}px`);
+  sceneEl.style.setProperty('--rib-rz', `${(-(12 + prog * 18)).toFixed(1)}deg`);
+  sceneEl.style.setProperty('--wedge-h', `${(bw * Math.tan((angleDeg * Math.PI) / 180)).toFixed(1)}px`);
+  q('[data-ribbon]').style.opacity = prog > 0.01 ? '1' : '0';
+  q('[data-tab]').style.opacity = prog > 0.01 ? '0' : '1';
+  q('[data-tape-side]').style.opacity = prog > 0.97 ? '0' : '1';
+  q('.bx-cap').style.transform = `rotateZ(${angleDeg.toFixed(2)}deg)`; // positive = clockwise = left end up
+  q('.bx-cavity').style.opacity = Math.min(1, prog * 1.3).toFixed(2);
 }

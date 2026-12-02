@@ -67,7 +67,6 @@ body.stage-open .pack-interactive-wrap,
 body.stage-open .box3d-cube,
 body.stage-open .box-ambient-aura,
 body.stage-open .box-holo-prism::after,
-body.stage-open .seal-hint-dot,
 body.stage-open .chest-btn.ready {
   animation-play-state: paused !important;
 }
@@ -382,45 +381,6 @@ body.stage-open .chest-btn.ready {
 @keyframes prismGlide {
   0%, 100% { transform: translate3d(-28%, 0, 0); }
   50% { transform: translate3d(28%, 0, 0); }
-}
-
-/* Direct-on-Homepage Perforated Pull-Tab Laser Hint */
-.home-seal-zone {
-  position: absolute;
-  top: 9.2%;
-  left: 9%;
-  right: 3%;
-  height: 10%;
-  z-index: 6;
-  pointer-events: none;
-}
-.seal-hint-dot {
-  position: absolute;
-  top: 44%;
-  left: 4%;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 0 12px #ffffff, 0 0 22px var(--box-aura, #22d3ee), -18px 0 16px var(--box-aura, #22d3ee);
-  animation: sealGlide 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-.pack-interactive-wrap.tearing .seal-hint-dot { opacity: 0; }
-@keyframes sealGlide {
-  0% { left: 2%; opacity: 0; transform: scale(0.7); }
-  15% { opacity: 1; transform: scale(1); }
-  78% { left: 90%; opacity: 0.95; transform: scale(1); }
-  100% { left: 96%; opacity: 0; transform: scale(0.6); }
-}
-.home-tear-glow {
-  position: absolute;
-  top: 44%;
-  left: 0;
-  height: 5px;
-  width: 0%;
-  border-radius: 3px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.92), var(--box-aura, #22d3ee));
-  box-shadow: 0 0 14px #ffffff, 0 0 24px var(--box-aura, #22d3ee);
 }
 
 .pile-count-pill {
@@ -1143,6 +1103,8 @@ body.stage-open .chest-btn.ready {
 .stage-title { font-size: 15px; font-weight: 800; }
 .stage-top-actions { display: flex; gap: 6px; }
 .stage-ghost-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 7px 13px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.08);
@@ -1155,6 +1117,9 @@ body.stage-open .chest-btn.ready {
 .stage-ghost-btn:hover { border-color: var(--cyan); color: var(--cyan); }
 
 .bag-phase { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; user-select: none; touch-action: none; }
+.bag-hint { font-size: 12px; color: rgba(226, 232, 240, 0.55); letter-spacing: 0.08em; transition: opacity 0.3s ease; }
+.stage-box3d-host.dragging { cursor: grabbing; }
+.bag-phase:has(.tearing) .bag-hint { opacity: 0; }
 .bag-signal-banner { display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 99px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(34, 211, 238, 0.35); font-size: 12px; color: #e2e8f0; }
 .signal-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
 
@@ -1203,10 +1168,10 @@ body.stage-open .chest-btn.ready {
 .reveal-grid { display: grid; gap: 10px; justify-content: center; align-items: center; }
 .reveal-grid.single-mode { grid-template-columns: minmax(250px, 290px); }
 .reveal-grid.multi-mode { grid-template-columns: repeat(5, minmax(175px, 1fr)); }
-@media (max-width: 960px) { .reveal-grid.multi-mode { grid-template-columns: repeat(2, minmax(150px, 1fr)); max-width: 440px; width: 100%; margin: 0 auto; } }
+
 
 .flip-card { perspective: 1100px; height: 332px; cursor: pointer; animation: cardPop 0.4s cubic-bezier(0.22,1,0.36,1) backwards; animation-delay: var(--enter-delay, 0ms); }
-.single-mode .flip-card { height: 418px; }
+.single-mode .flip-card { height: 500px; }
 @keyframes cardPop { from{opacity:0;transform:translateY(20px) scale(0.92)} to{opacity:1;transform:translateY(0) scale(1)} }
 .flip-card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.58s cubic-bezier(0.22,1,0.36,1); }
 .flip-card.flipped .flip-card-inner { transform: rotateY(180deg) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); }
@@ -1220,7 +1185,6 @@ body.stage-open .chest-btn.ready {
 .card-back-emblem { width: 46px; height: 46px; color: #cbd5e1; }
 .flip-card.rarity-SSR .card-back-emblem { color: #fb923c; }
 .flip-card.rarity-UR .card-back-emblem { color: #f43f5e; }
-.card-back-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: #94a3b8; }
 .card-back-tap { font-size: 11px; color: var(--cyan); }
 
 .card-front { transform: rotateY(180deg); background: linear-gradient(160deg, #162033 0%, #0b101b 100%); display: flex; flex-direction: column; justify-content: space-between; padding: 10px; }
@@ -1281,7 +1245,39 @@ body.stage-open .chest-btn.ready {
 .grade-redacted { color: #22d3ee; }
 .card-bottom-hint { text-align: center; font-size: 9.5px; color: #94a3b8; position: relative; z-index: 2; }
 
+/* Single reveal: radar + six graded chips straight on the card, no extra tap needed */
+.card-stats-single { display: grid; grid-template-columns: 112px 1fr; gap: 6px; align-items: center; background: rgba(0,0,0,0.32); border-radius: 8px; padding: 4px 6px; position: relative; z-index: 2; }
+.css-radar .radar-label { font-size: 13px; }
+.css-grades { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+.css-chip { display: flex; flex-direction: column; gap: 1px; padding: 3px 7px; border-radius: 5px; background: rgba(0,0,0,0.38); }
+.css-chip em { font-style: normal; font-size: 9.5px; color: #94a3b8; white-space: nowrap; }
+.css-chip b { font-size: 12px; white-space: nowrap; }
+
+/* Phone ten-pull: 5x2 compact tiles (portrait + rarity + name); tap a revealed tile for the full archive */
+@media (max-width: 960px) {
+  .reveal-grid.multi-mode { grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-width: 520px; margin: 0 auto; }
+  .multi-mode .flip-card { height: auto; aspect-ratio: 0.64; }
+  .multi-mode .card-face { border-radius: 8px; }
+  .multi-mode .card-front { padding: 4px; gap: 3px; justify-content: flex-start; }
+  .multi-mode .card-score-bar, .multi-mode .card-bottom-hint,
+  .multi-mode .card-kind-tag, .multi-mode .card-en, .multi-mode .card-stars, .multi-mode .pixel-loc-tag,
+  .multi-mode .card-back-tap { display: none; }
+  .multi-mode .card-pixel-frame { flex: 1; min-height: 0; }
+  .multi-mode .rarity-pill { font-size: 8px; padding: 0 3px; }
+  .multi-mode .new-badge { font-size: 7px; padding: 0 2px; }
+  .multi-mode .card-name { font-size: 10px; text-align: center; }
+  .multi-mode .card-name-row { justify-content: center; }
+  .multi-mode .card-back-emblem { width: 22px; height: 22px; }
+  /* six grade bars, coloured by grade (colour comes from .grade-* on .mini-exam) */
+  .multi-mode .card-exams-mini { gap: 1.5px; }
+  .multi-mode .mini-exam { padding: 0; background: none; }
+  .multi-mode .mini-exam em { display: none; }
+  .multi-mode .mini-exam b { display: block; height: 4px; border-radius: 2px; background: currentColor; font-size: 0; }
+}
+
 .reveal-footer { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.reward-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted, #94a3b8); max-width: 420px; }
+.reward-line .hl { color: #fde68a; display: inline-flex; align-items: center; gap: 4px; }
 .reward-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .reward-chip { font-family: var(--font-mono); font-size: 11px; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color: #e2e8f0; }
 .reward-chip.stamina-gain { border-color: rgba(103,232,249,0.55); color: #67e8f9; }
@@ -1350,402 +1346,319 @@ body.stage-open .chest-btn.ready {
 .toast.show { opacity: 1; transform: translateY(0); }
 
 /* ==========================================================================
-   TRUE 6-FACE CSS 3D ARKNIGHTS PASS BLIND BOX + HINGED LID + LIGHT WELL
+   3D PASS BOX: body + cap split along one seam, tear tape glued on that seam
+   Geometry vars: --bw width, --bh body height, --bd depth, --ch cap height, --th tape height
    ========================================================================== */
 
 .home-box3d-mount {
-  transform: none !important;
-  filter: none !important;
   display: grid;
   place-items: center;
+  /* rarity is unknown until the pull is committed: neutral white light leaks from the home seam */
+  --cav-core: #ffffff;
+  --cav-mid: #e2e8f0;
+  --cav-out: #94a3b8;
 }
 
 .stage-box3d-host {
   position: relative;
   display: grid;
   place-items: center;
-  padding: 26px 32px 14px;
+  padding: 40px 40px 16px;
   cursor: grab;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
 }
-.stage-box3d-host.opened-out {
-  transform: translateY(42px) scale(0.86);
-  opacity: 0;
-}
+.stage-box3d-host.opened-out { transform: translateY(36px) scale(0.9); opacity: 0; }
 
 .box3d-scene {
-  --bw: min(192px, 48vw, 26.5dvh);
+  --bw: min(176px, 44vw, 22dvh);
   --bh: calc(var(--bw) * 1.35);
-  --bd: calc(var(--bw) * 0.24);
+  --bd: calc(var(--bw) * 0.3);
+  --ch: calc(var(--bw) * 0.17);
+  --th: calc(var(--bw) * 0.075);
   width: var(--bw);
-  height: var(--bh);
-  perspective: 950px;
+  height: calc(var(--bh) + var(--ch));
+  perspective: 1100px;
+  perspective-origin: 50% 20%;
   position: relative;
 }
-.box3d-scene.is-stage {
-  --bw: min(218px, 56vw, 32dvh);
-  --bh: calc(var(--bw) * 1.35);
-  --bd: calc(var(--bw) * 0.25);
-  perspective: 1050px;
-}
+.box3d-scene.is-stage { --bw: min(220px, 56vw, 30dvh); }
 
 .box3d-cube {
-  width: 100%;
-  height: 100%;
-  position: relative;
-  transform-style: preserve-3d;
-  will-change: transform;
-  transform: rotateX(9deg) rotateY(-18deg);
-  transition: transform 0.2s ease-out;
-}
-.box3d-scene:not(.is-stage) .box3d-cube {
-  animation: cubeIdleOrbit 6.5s ease-in-out infinite;
-}
-.pack-interactive-wrap:hover .box3d-cube,
-.pack-interactive-wrap.tearing .box3d-cube {
-  animation: none;
-}
-@keyframes cubeIdleOrbit {
-  0%, 100% { transform: rotateX(9deg) rotateY(-20deg); }
-  50% { transform: rotateX(11deg) rotateY(-13deg); }
-}
-
-.box3d-face {
   position: absolute;
-  backface-visibility: visible;
-  box-sizing: border-box;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(-14deg) rotateY(-28deg);
+  transition: transform 0.25s ease-out;
+}
+.box3d-scene:not(.is-stage) .box3d-cube { animation: cubeIdleOrbit 7s ease-in-out infinite; }
+.pack-interactive-wrap:hover .box3d-cube { animation: none; }
+@keyframes cubeIdleOrbit {
+  0%, 100% { transform: rotateX(-14deg) rotateY(-32deg); }
+  50% { transform: rotateX(-11deg) rotateY(-20deg); }
 }
 
-/* 1. Front Face (overflow: visible so flush paper pull-ear & peeled tail extend past box rim!) */
-.box3d-front {
+.bx-body, .bx-cap { position: absolute; left: 0; top: 0; width: var(--bw); transform-style: preserve-3d; }
+.bx-body { top: var(--ch); height: var(--bh); }
+.bx-cap {
+  height: var(--ch);
+  /* Pivot on the right-front seam corner: tearing left-to-right lifts the cap's left end first */
+  transform-origin: 100% 100% calc(var(--bd) / 2);
+  transition: transform 0.12s ease-out;
+}
+.bx-face { position: absolute; box-sizing: border-box; backface-visibility: hidden; }
+
+/* ---- body ---- */
+.bx-front {
   width: var(--bw);
   height: var(--bh);
-  top: 0;
-  left: 0;
   transform: translateZ(calc(var(--bd) / 2));
-  border: 1.5px solid color-mix(in srgb, var(--b-acc, #22d3ee) 68%, transparent);
-  overflow: visible;
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.35);
+  transform-style: preserve-3d;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--b-acc) 55%, transparent);
 }
-
-/* 2. Back Face */
-.box3d-back {
+.bx-front .foil-pack-svg { position: absolute; inset: 0; }
+.bx-back {
   width: var(--bw);
   height: var(--bh);
-  top: 0;
-  left: 0;
   transform: rotateY(180deg) translateZ(calc(var(--bd) / 2));
-  background: var(--b-spine, #0d1420);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--b-spine);
   display: grid;
   place-items: center;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: rgba(255, 255, 255, 0.45);
-  letter-spacing: 0.14em;
 }
-
-/* 3. Real 3D Left Spine (Visible Thick Side Wall!) */
-.box3d-left {
+.bx-left, .bx-right {
   width: var(--bd);
   height: var(--bh);
-  top: 0;
   left: calc((var(--bw) - var(--bd)) / 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--th) * 2.2) 0 12px;
+}
+.bx-left {
   transform: rotateY(-90deg) translateZ(calc(var(--bw) / 2));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--b-lid, #243247) 75%, #000), var(--b-spine, #0b111c));
-  border: 1.2px solid color-mix(in srgb, var(--b-acc, #22d3ee) 55%, transparent);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 0;
-  box-shadow: inset -6px 0 14px rgba(0, 0, 0, 0.48);
+  background: linear-gradient(180deg, var(--b-spine), #04070c);
 }
-
-/* 4. Real 3D Right Side Panel */
-.box3d-right {
-  width: var(--bd);
-  height: var(--bh);
-  top: 0;
-  left: calc((var(--bw) - var(--bd)) / 2);
+.bx-right {
   transform: rotateY(90deg) translateZ(calc(var(--bw) / 2));
-  background: linear-gradient(180deg, var(--b-spine, #0b111c), #060910);
-  border: 1.2px solid color-mix(in srgb, var(--b-acc, #22d3ee) 45%, transparent);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 0;
-  box-shadow: inset 6px 0 14px rgba(0, 0, 0, 0.55);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.15) 40%, rgba(255, 255, 255, 0.04)),
+    linear-gradient(180deg, color-mix(in srgb, var(--b-lid) 80%, #000), var(--b-spine));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--b-acc) 30%, transparent);
 }
-
-.spine-bar-top {
-  width: 48%;
-  height: 22px;
-  background: var(--b-acc, #22d3ee);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--b-acc, #22d3ee) 60%, transparent);
-}
-.spine-bar-bot {
-  width: 48%;
-  height: 12px;
-  background: var(--b-sec, #f59e0b);
-}
-.spine-vtext {
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.78);
-  white-space: nowrap;
-}
-.spine-barcode {
-  width: 58%;
-  height: 26px;
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.7) 0 2px,
-    transparent 2px 4px,
-    rgba(255, 255, 255, 0.45) 4px 7px,
-    transparent 7px 9px
-  );
-}
-
-/* 5. Bottom Face */
-.box3d-bottom {
+.bx-bottom {
   width: var(--bw);
   height: var(--bd);
   top: calc((var(--bh) - var(--bd)) / 2);
-  left: 0;
   transform: rotateX(-90deg) translateZ(calc(var(--bh) / 2));
-  background: #05080f;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #03050a;
 }
-
-/* 6. Glowing Interior Light Well (visible when 3D lid hinges open!) */
-.box3d-cavity {
-  position: absolute;
-  top: 0;
-  left: 0;
+/* Inner light well on the open top of the body; only visible once the cap moves */
+.bx-cavity {
   width: var(--bw);
   height: var(--bd);
-  transform-origin: 50% 0%;
-  transform: translateZ(calc(var(--bd) / -2)) rotateX(90deg);
-  background: radial-gradient(ellipse at center, var(--cav-core, #ffffff) 0%, var(--cav-mid, #22d3ee) 52%, var(--cav-out, #0e7490) 100%);
-  box-shadow: 0 0 36px var(--cav-mid, #22d3ee), 0 0 72px var(--cav-out, #0e7490);
-  opacity: 0.12;
-  transition: opacity 0.12s ease;
-  pointer-events: none;
+  top: calc((var(--bh) - var(--bd)) / 2);
+  transform: rotateX(90deg) translateZ(calc(var(--bh) / 2 - 2px));
+  background: radial-gradient(ellipse at 50% 50%, #fff 0%, var(--cav-core, #fff) 22%, var(--cav-mid, #22d3ee) 60%, var(--cav-out, #0e7490) 100%);
+  opacity: 0;
+}
+.ur-cavity-rainbow .bx-cavity {
+  background: radial-gradient(ellipse at 50% 50%, #fff 0%, rgba(255, 255, 255, 0.6) 30%, transparent 70%),
+    linear-gradient(90deg, #ff2a6d, #ff8c00, #ffe600, #00f5a0, #00d9f5, #4d7cff, #b94dff);
 }
 
-/* 7. Sealed 3D Top Tear-Off Collar Cap (shears & rips off cleanly — NOT a hinged shoebox lid!) */
-.box3d-top-cap {
-  position: absolute;
-  top: 0;
-  left: 0;
+.spine-vtext {
+  writing-mode: vertical-rl;
+  font-family: var(--font-mono);
+  font-size: calc(var(--bw) * 0.042);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.62);
+  white-space: nowrap;
+}
+.spine-barcode {
+  width: 52%;
+  height: calc(var(--bw) * 0.12);
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,0.6) 0 2px, transparent 2px 4px, rgba(255,255,255,0.35) 4px 6px, transparent 6px 8px);
+}
+.spine-bar-bot { width: 44%; height: 6px; background: var(--b-sec); }
+.back-label {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.4);
+  letter-spacing: 0.14em;
+}
+
+/* ---- cap ---- */
+.cap-front {
   width: var(--bw);
-  height: 0;
-  transform-style: preserve-3d;
-  will-change: transform, opacity;
-  transition: transform 0.14s ease-out, opacity 0.28s ease;
+  height: var(--ch);
+  transform: translateZ(calc(var(--bd) / 2));
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 30%, rgba(0, 0, 0, 0.3)),
+    var(--b-lid);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--b-acc) 55%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 9%;
 }
-.box3d-top-cap.torn-off {
-  transform: translate3d(34px, -92px, 18px) rotateZ(-16deg) !important;
-  opacity: 0;
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
+.cap-code {
+  font-family: var(--font-mono);
+  font-size: calc(var(--bw) * 0.05);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--b-acc);
 }
-.cap-face {
-  position: absolute;
-  box-sizing: border-box;
+.cap-mark { width: calc(var(--bw) * 0.04); height: calc(var(--bw) * 0.04); background: var(--b-sec); transform: rotate(45deg); }
+.cap-back {
+  width: var(--bw);
+  height: var(--ch);
+  transform: rotateY(180deg) translateZ(calc(var(--bd) / 2));
+  background: var(--b-spine);
+}
+.cap-left, .cap-right {
+  width: var(--bd);
+  height: var(--ch);
+  left: calc((var(--bw) - var(--bd)) / 2);
+}
+.cap-left { transform: rotateY(-90deg) translateZ(calc(var(--bw) / 2)); background: var(--b-spine); }
+.cap-right {
+  transform: rotateY(90deg) translateZ(calc(var(--bw) / 2));
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.15)), var(--b-lid);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--b-acc) 30%, transparent);
 }
 .cap-roof {
   width: var(--bw);
   height: var(--bd);
-  top: 0;
-  left: 0;
-  transform-origin: 50% 0%;
-  transform: translateZ(calc(var(--bd) / -2)) rotateX(90deg);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--b-lid, #243247) 125%, #fff 8%), var(--b-spine, #0d1420));
-  border: 1.5px solid color-mix(in srgb, var(--b-acc, #22d3ee) 72%, transparent);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 900;
-  color: var(--b-acc, #22d3ee);
-  letter-spacing: 0.14em;
-}
-.cap-mark {
-  width: 8px;
-  height: 8px;
-  background: var(--b-sec, #f59e0b);
-  transform: rotate(45deg);
-}
-.cap-front-strip {
-  width: var(--bw);
-  height: 22px;
-  top: 0;
-  left: 0;
-  transform: translateZ(calc(var(--bd) / 2 + 0.5px));
-  background: linear-gradient(180deg, var(--b-lid, #243247), rgba(7, 11, 20, 0.94));
-  border: 1.2px solid color-mix(in srgb, var(--b-acc, #22d3ee) 70%, transparent);
-  border-bottom: 1.6px dashed var(--b-acc, #22d3ee);
+  top: calc((var(--ch) - var(--bd)) / 2);
+  transform: rotateX(90deg) translateZ(calc(var(--ch) / 2));
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.2), transparent 45%),
+    color-mix(in srgb, var(--b-lid) 85%, #fff 15%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--b-acc) 50%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
 }
-.lip-pull-text {
-  font-family: var(--font-mono);
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  color: var(--b-acc, #22d3ee);
+.cap-roof-mark { width: 10px; height: 10px; border: 1.5px solid var(--b-acc); transform: rotate(45deg); }
+.cap-roof-txt { font-family: var(--font-mono); font-size: calc(var(--bw) * 0.045); font-weight: 800; letter-spacing: 0.3em; color: rgba(255, 255, 255, 0.5); }
+
+.bx-cap.torn-off {
+  transform: translate3d(calc(var(--bw) * 0.3), calc(var(--bw) * -1.2), 60px) rotateZ(-34deg) rotateX(38deg) !important;
+  transition: transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.cap-left-strip {
-  width: var(--bd);
-  height: 22px;
+/* fade leaves, not the preserve-3d group (opacity on the group would flatten it) */
+.bx-cap.torn-off > .bx-face { opacity: 0; transition: opacity 0.35s ease 0.3s; }
+
+/* ---- tear tape: glued exactly on the cap/body seam ---- */
+.bx-tape, .bx-ribbon {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55), transparent 35%, rgba(0, 0, 0, 0.16)),
+    #ece5d4;
+  color: #3a332a;
+}
+.bx-tape {
+  position: absolute;
   top: 0;
   left: 0;
-  transform-origin: 0% 0%;
-  transform: translateZ(calc(var(--bd) / -2)) rotateY(-90deg);
-  background: var(--b-lid, #243247);
-  border: 1px solid color-mix(in srgb, var(--b-acc, #22d3ee) 55%, transparent);
-}
-.cap-right-strip {
-  width: var(--bd);
-  height: 22px;
-  top: 0;
-  left: var(--bw);
-  transform-origin: 0% 0%;
-  transform: translateZ(calc(var(--bd) / -2)) rotateY(-90deg);
-  background: var(--b-spine, #0d1420);
-  border: 1px solid color-mix(in srgb, var(--b-acc, #22d3ee) 42%, transparent);
-}
-
-/* Authentic Blind-Box Cardboard Paper Tear-Strip Mounted FLUSH ON THE 3D BOX FRONT SEAM! */
-.ur-cavity-rainbow .box3d-cavity {
-  background: linear-gradient(125deg, #ff2a6d, #ff8c00, #ffe600, #00f5a0, #00d9f5, #4d7cff, #b94dff) !important;
-  box-shadow: 0 0 42px #fde047, 0 0 84px #ff2a6d !important;
-}
-
-.paper-tear-onbox {
-  position: absolute;
-  top: 20px;
-  left: -2px;
-  right: -2px;
-  height: 26px;
-  background: rgba(4, 7, 13, 0.86);
-  overflow: visible;
-  cursor: ew-resize;
-  z-index: 20;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
-}
-
-/* Exposed glowing light slit matching THIS box's actual maxRarity (rainbow ONLY for UR!) */
-.paper-exposed-glow {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  width: 0%;
-  background: var(--tear-glow-bg, linear-gradient(90deg, #64748b, #e2e8f0));
-  box-shadow: 0 0 18px var(--tear-glow-col, #e2e8f0), 0 0 36px var(--tear-glow-col, #e2e8f0);
-  border-radius: 2px;
-}
-
-/* Remaining un-torn serrated cardboard paper strip */
-.paper-strip-remain {
-  position: absolute;
-  top: 1px;
-  bottom: 1px;
-  left: 0%;
   right: 0;
-  background: linear-gradient(180deg, #dfd9cc 0%, #c8c0b1 55%, #b2a896 100%);
-  border-radius: 1px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: var(--th);
+  clip-path: inset(0 0 0 var(--tear, 0%));
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
   overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
 }
-.paper-strip-perf-top, .paper-strip-perf-bot {
+/* perforation dashes on both edges */
+.bx-tape::before, .bx-tape::after, .bx-ribbon::before {
+  content: "";
   position: absolute;
   left: 0;
   right: 0;
-  height: 3px;
-  background: repeating-linear-gradient(90deg, rgba(20, 18, 16, 0.58) 0 4px, transparent 4px 8px);
+  height: 1px;
+  background: repeating-linear-gradient(90deg, rgba(58, 51, 42, 0.55) 0 3px, transparent 3px 5px);
 }
-.paper-strip-perf-top { top: 0; }
-.paper-strip-perf-bot { bottom: 0; }
-.paper-strip-text {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  color: #29241e;
-  padding-left: 36px;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  pointer-events: none;
-}
-.strip-sci-ico { width: 11px; height: 11px; color: #57534e; flex-shrink: 0; }
-
-/* Physical Peeled & Curled Cardboard Ribbon trailing behind the pull-ear as you rip! */
-.paper-peel-tail {
+.bx-tape::before, .bx-ribbon::before { top: 1px; }
+.bx-tape::after { bottom: 1px; }
+.bx-tape-side { position: absolute; top: 0; left: 0; right: 0; }
+.bx-tape-print {
   position: absolute;
-  top: 2px;
-  left: 0;
-  width: 0px;
-  height: 22px;
-  opacity: 0;
-  transform-origin: 0% 50%;
-  background: linear-gradient(180deg, #e7e1d5 0%, #cfc6b5 58%, #b2a793 100%);
-  border-top: 1.5px dashed rgba(41, 36, 30, 0.45);
-  border-bottom: 1.5px dashed rgba(41, 36, 30, 0.45);
-  border-radius: 0 3px 3px 0;
-  box-shadow: 6px 8px 16px rgba(0, 0, 0, 0.55);
-  pointer-events: none;
-  z-index: 5;
-}
-
-/* Folded Cardboard Pull-Tab Ear gripping the left edge of the box */
-.paper-pull-ear {
-  position: absolute;
-  top: -4px;
-  left: -8px;
-  width: 44px;
-  height: 34px;
-  background: linear-gradient(135deg, #f3ede2 0%, #d6cdbc 60%, #b8ae99 100%);
-  border: 1.5px solid #faf6ee;
-  border-left: 3px solid #78716c;
-  border-radius: 3px 7px 7px 3px;
-  color: #1c1917;
+  inset: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  font-weight: 900;
-  box-shadow: 4px 4px 14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  z-index: 7;
-  transition: transform 0.12s ease;
+  gap: 0.6em;
+  padding-left: 0.6em;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: calc(var(--th) * 0.52);
+  font-weight: 800;
+  letter-spacing: 0.1em;
 }
-.paper-pull-ear.dragging {
-  transform: scale(1.07) skewY(-3deg) rotate(-4deg);
-  box-shadow: 8px 8px 20px rgba(0, 0, 0, 0.78);
-}
-.ear-notch {
+.bx-tape-print b { color: var(--b-acc); filter: brightness(0.7); }
+
+/* starting pull tab sticking out past the left edge, in the pack accent so it reads as "grab here" */
+.bx-tab {
   position: absolute;
-  left: 3px;
-  top: 6px;
-  bottom: 6px;
-  width: 3px;
-  background: repeating-linear-gradient(180deg, rgba(28, 25, 23, 0.38) 0 3px, transparent 3px 6px);
+  top: calc(var(--th) * -0.25);
+  left: calc(var(--th) * -2.1);
+  width: calc(var(--th) * 2.5);
+  height: calc(var(--th) * 1.5);
+  clip-path: polygon(28% 0, 100% 0, 100% 100%, 28% 100%, 0 50%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--b-acc) 70%, #fff), var(--b-acc));
+  color: #071019;
+  display: grid;
+  place-items: center;
+  padding-left: 18%;
+  font-size: calc(var(--th) * 0.8);
+  font-weight: 900;
+  transition: opacity 0.15s ease;
+  animation: tabNudge 2.4s ease-in-out infinite;
 }
-.ear-txt { font-size: 11px; padding-left: 3px; }
-.ear-arr-ico { width: 12px; height: 12px; color: #b45309; flex-shrink: 0; }
+@keyframes tabNudge { 0%, 70%, 100% { translate: 0 0; } 80% { translate: -3px 0; } 90% { translate: 2px 0; } }
+
+/* already-torn tape held by the finger: anchored at the tear point, peeling out toward the viewer */
+.bx-ribbon {
+  position: absolute;
+  top: 0;
+  left: var(--tear, 0%);
+  height: var(--th);
+  width: var(--rib-len, 0px);
+  transform-origin: 0 50%;
+  transform: rotateZ(var(--rib-rz, -18deg)) rotateY(-42deg) translateZ(1px);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 18%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent 40%, rgba(0, 0, 0, 0.2)),
+    #e4dcc8;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+}
+.bx-ribbon .bx-tape-print { overflow: hidden; }
+.bx-ribbon-grip {
+  position: absolute;
+  right: calc(var(--th) * -1.2);
+  top: calc(var(--th) * -0.2);
+  width: calc(var(--th) * 1.4);
+  height: calc(var(--th) * 1.4);
+  background: var(--b-acc);
+  clip-path: polygon(0 0, 72% 0, 100% 50%, 72% 100%, 0 100%);
+}
+.bx-ribbon.flung { transition: transform 0.6s ease, opacity 0.4s ease; transform: rotateZ(-60deg) rotateY(-70deg) translate3d(40px, -40px, 80px); opacity: 0 !important; }
+
+/* light wedge filling the gap as the cap's left end lifts off the body */
+.bx-wedge {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 100%;
+  height: var(--wedge-h, 0px);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  background: linear-gradient(0deg, #fff 0%, var(--cav-core, #fff) 35%, var(--cav-mid, #22d3ee) 100%);
+}
+.ur-cavity-rainbow .bx-wedge {
+  background:
+    linear-gradient(0deg, #fff 0%, rgba(255, 255, 255, 0.2) 70%),
+    linear-gradient(90deg, #ff2a6d, #ff8c00, #ffe600, #00f5a0, #00d9f5, #4d7cff, #b94dff);
+}
+
+.bx-seam-mark { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+.bx-seam-mark.is-r { left: 100%; }

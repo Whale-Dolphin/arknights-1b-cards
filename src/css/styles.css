@@ -129,13 +129,14 @@ body.stage-open .chest-btn.ready {
   z-index: 2;
   max-width: 480px;
   width: 100%;
-  min-height: 100dvh;
+  /* one screen tall on every tab: only .frame-main scrolls, so the dock stays pinned at the bottom */
+  height: 100dvh;
+  overflow: hidden;
   margin: 0 auto;
   padding: 12px 14px 0;
   display: flex;
   flex-direction: column;
 }
-.app-frame.home-locked { height: 100dvh; overflow: hidden; }
 
 /* Header: Arknights PRTS Title + 10-Segment Tactical EXP Bar + Supply Chest */
 .home-header { text-align: center; flex-shrink: 0; padding-top: 2px; }
